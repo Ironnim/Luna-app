@@ -64,7 +64,7 @@ class _LunaAppState extends State<LunaApp> with WidgetsBindingObserver {
           debugShowCheckedModeBanner: false,
           locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: lunaLocalizationsDelegates,
           scrollBehavior: const LunaScrollBehavior(),
           theme: palette.toThemeData(),
           themeAnimationDuration: const Duration(milliseconds: 360),

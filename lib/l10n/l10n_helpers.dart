@@ -1,9 +1,18 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 import '../models/models.dart';
 import '../services/notification_service.dart';
 import '../theme/luna_theme.dart';
 import 'app_localizations.dart';
+
+/// Combined localization delegates for both embedded `flutter_localizations`
+/// and standalone `material_ui` / `cupertino_ui` packages (Flutter #191072).
+final List<LocalizationsDelegate<dynamic>> lunaLocalizationsDelegates =
+    <LocalizationsDelegate<dynamic>>[
+  ...AppLocalizations.localizationsDelegates,
+  ...mui.GlobalMaterialLocalizations.delegates,
+];
 
 extension LunaL10nX on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);

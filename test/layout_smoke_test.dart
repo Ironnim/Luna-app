@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luna/data/app_state.dart';
 import 'package:luna/data/luna_database.dart';
 import 'package:luna/l10n/app_localizations.dart';
+import 'package:luna/l10n/l10n_helpers.dart';
 import 'package:luna/models/models.dart';
 import 'package:luna/screens/calendar_screen.dart';
 import 'package:luna/screens/charts_screen.dart';
@@ -144,7 +145,7 @@ void main() {
     return MaterialApp(
       locale: Locale(lang),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: lunaLocalizationsDelegates,
       theme: state.palette.toThemeData(),
       home: Scaffold(body: child),
     );
