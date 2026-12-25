@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as fl;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import '../models/models.dart';
@@ -7,10 +8,14 @@ import '../theme/luna_theme.dart';
 import 'app_localizations.dart';
 
 /// Combined localization delegates for both embedded `flutter_localizations`
-/// and standalone `material_ui` / `cupertino_ui` packages (Flutter #191072).
+/// and standalone `material_ui` / `cupertino_ui` packages. Ensures non-English
+/// locales work identically across Flutter 3.50.0 and 3.50.2+/3.50.4+ gen-l10n.
 final List<LocalizationsDelegate<dynamic>> lunaLocalizationsDelegates =
     <LocalizationsDelegate<dynamic>>[
-  ...AppLocalizations.localizationsDelegates,
+  AppLocalizations.delegate,
+  fl.GlobalMaterialLocalizations.delegate,
+  fl.GlobalCupertinoLocalizations.delegate,
+  fl.GlobalWidgetsLocalizations.delegate,
   ...mui.GlobalMaterialLocalizations.delegates,
 ];
 
