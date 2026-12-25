@@ -18,6 +18,25 @@ abstract final class LunaChartColors {
   static const Color progesterone = Color(0xFFF2A65A);   // Warm Golden Amber
   static const Color irregular = Color(0xFFE68A2E);      // Amber alert
   static const Color lhLow = Color(0xFF8B93A7);          // Neutral slate
+
+  // Accessible WCAG AA (>= 4.7:1) text ink variants for light surfaces while
+  // keeping graph strokes, dots, bands, and legend swatches unchanged above.
+  static Color periodInk(Brightness b) =>
+      b == Brightness.dark ? periodEstrogen : const Color(0xFFC22E50);
+  static Color fertileInk(Brightness b) =>
+      b == Brightness.dark ? fertileWindow : const Color(0xFF147A70);
+  static Color ovulationInk(Brightness b) =>
+      b == Brightness.dark ? ovulationLh : const Color(0xFF4350D6);
+  static Color progesteroneInk(Brightness b) =>
+      b == Brightness.dark ? progesterone : const Color(0xFF96570C);
+  static Color irregularInk(Brightness b) =>
+      b == Brightness.dark ? irregular : const Color(0xFFA34F08);
+  static Color lowInk(Brightness b) =>
+      b == Brightness.dark ? lhLow : const Color(0xFF5B6478);
+
+  /// High-contrast text color placed ON a solid semantic fill.
+  static Color onColor(Color bg) =>
+      bg == progesterone || bg == irregular ? const Color(0xFF2B1800) : Colors.white;
 }
 
 @immutable
@@ -67,6 +86,19 @@ class LunaPalette {
   final Color textSecondary;
   final Color border;
   final Color cardShadow;
+
+  /// Accessible foreground color placed on a solid [primary] surface.
+  Color get onPrimary =>
+      brightness == Brightness.dark ? const Color(0xFF1F0D18) : Colors.white;
+
+  /// Accessible text color when [primary] is rendered as small text on [surface].
+  Color get primaryInk => switch (id) {
+        LunaThemeId.pinkCoral => const Color(0xFFC22E50),
+        LunaThemeId.lavender => const Color(0xFF6344CC),
+        LunaThemeId.softSage => const Color(0xFF196E54),
+        LunaThemeId.warmPeach => const Color(0xFFB54622),
+        LunaThemeId.midnightPlum => primary,
+      };
 
   static const pinkCoral = LunaPalette(
     id: LunaThemeId.pinkCoral,
@@ -124,7 +156,7 @@ class LunaPalette {
     background: Color(0xFFF4FCF8),
     surface: Color(0xFFFFFFFF),
     surfaceAlt: Color(0xFFE2F5EC),
-    primary: Color(0xFF2DA882),
+    primary: Color(0xFF1F8467),
     primarySoft: Color(0xFFD5F2E6),
     secondary: Color(0xFFF0627D),
     accentOvulation: LunaChartColors.ovulationLh,
@@ -137,7 +169,7 @@ class LunaPalette {
     textPrimary: Color(0xFF1A2B24),
     textSecondary: Color(0xFF567065),
     border: Color(0xFFCFE8DC),
-    cardShadow: Color(0x122DA882),
+    cardShadow: Color(0x121F8467),
   );
 
   static const warmPeach = LunaPalette(
@@ -213,11 +245,11 @@ class LunaPalette {
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: primary,
-      onPrimary: Colors.white,
+      onPrimary: onPrimary,
       secondary: secondary,
-      onSecondary: Colors.white,
-      error: const Color(0xFFD94A5A),
-      onError: Colors.white,
+      onSecondary: isDark ? const Color(0xFF0A1412) : Colors.white,
+      error: isDark ? const Color(0xFFFF7A88) : const Color(0xFFC73348),
+      onError: isDark ? const Color(0xFF2B060B) : Colors.white,
       surface: surface,
       onSurface: textPrimary,
       surfaceContainerHighest: surfaceAlt,

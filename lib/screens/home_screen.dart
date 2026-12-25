@@ -65,24 +65,31 @@ class HomeScreen extends StatelessWidget {
                 child: SquishTap(
                   key: const ValueKey('night-mode-toggle'),
                   pressedScale: 0.88,
+                  semanticLabel: l10n.nightModeToggleTooltip,
                   onTap: state.toggleNightMode,
                   child: FrostedGlassContainer(
                     palette: palette,
                     borderRadius: BorderRadius.circular(999),
-                    padding: const EdgeInsets.all(11),
+                    padding: EdgeInsets.zero,
                     blurSigma: 14,
                     borderColor: palette.primary.withValues(alpha: 0.28),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      transitionBuilder: (child, anim) => RotationTransition(
-                        turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
-                        child: FadeTransition(opacity: anim, child: child),
-                      ),
-                      child: Icon(
-                        isNight ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-                        key: ValueKey(isNight),
-                        color: isNight ? LunaChartColors.progesterone : palette.primary,
-                        size: 22,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 280),
+                          transitionBuilder: (child, anim) => RotationTransition(
+                            turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
+                            child: FadeTransition(opacity: anim, child: child),
+                          ),
+                          child: Icon(
+                            isNight ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+                            key: ValueKey(isNight),
+                            color: isNight ? LunaChartColors.progesterone : palette.primaryInk,
+                            size: 22,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -170,7 +177,7 @@ class HomeScreen extends StatelessWidget {
                   child: _CompactActionTile(
                     palette: palette,
                     icon: Icons.edit_note_rounded,
-                    color: palette.primary,
+                    color: palette.primaryInk,
                     title: l10n.dailyLogsShort,
                     subtitle: activeLog.symptoms.isEmpty
                         ? l10n.flowCmMood
@@ -183,7 +190,7 @@ class HomeScreen extends StatelessWidget {
                   child: _CompactActionTile(
                     palette: palette,
                     icon: Icons.calendar_month_rounded,
-                    color: LunaChartColors.fertileWindow,
+                    color: LunaChartColors.fertileInk(palette.brightness),
                     title: l10n.navCalendar,
                     subtitle: l10n.pregCalendarSub(
                       formatLocalizedShortDate(preg.dueDate, l10n),
@@ -200,7 +207,7 @@ class HomeScreen extends StatelessWidget {
                   child: _CompactActionTile(
                     palette: palette,
                     icon: Icons.favorite_outline_rounded,
-                    color: LunaChartColors.ovulationLh,
+                    color: LunaChartColors.ovulationInk(palette.brightness),
                     title: l10n.intimacy,
                     subtitle: activeLog.intimacy?.label ?? l10n.logToday,
                     onTap: () => showDailyLogSheet(
@@ -216,7 +223,7 @@ class HomeScreen extends StatelessWidget {
                   child: _CompactActionTile(
                     palette: palette,
                     icon: Icons.event_available_rounded,
-                    color: LunaChartColors.progesterone,
+                    color: LunaChartColors.progesteroneInk(palette.brightness),
                     title: l10n.pregDueDateAction,
                     subtitle: l10n.pregUpdateInSettings,
                     onTap: () => onOpenTab(4),
@@ -247,7 +254,7 @@ class HomeScreen extends StatelessWidget {
                     child: _CompactTripleTile(
                       palette: palette,
                       icon: Icons.camera_alt_rounded,
-                      color: LunaChartColors.ovulationLh,
+                      color: LunaChartColors.ovulationInk(palette.brightness),
                       title: l10n.scanLhShort,
                       subtitle: state.lhTests.isEmpty
                           ? l10n.autoTcRatio
@@ -260,7 +267,7 @@ class HomeScreen extends StatelessWidget {
                     child: _CompactTripleTile(
                       palette: palette,
                       icon: Icons.thermostat_rounded,
-                      color: LunaChartColors.progesterone,
+                      color: LunaChartColors.progesteroneInk(palette.brightness),
                       title: l10n.logBbtShort,
                       subtitle: activeLog.bbtCelsius != null
                           ? state.profile.tempUnit.displayTemp(activeLog.bbtCelsius!)
@@ -278,7 +285,7 @@ class HomeScreen extends StatelessWidget {
                     child: _CompactTripleTile(
                       palette: palette,
                       icon: Icons.edit_note_rounded,
-                      color: LunaChartColors.fertileWindow,
+                      color: LunaChartColors.fertileInk(palette.brightness),
                       title: l10n.dailyLogsShort,
                       subtitle: activeLog.hasAnyData ? l10n.editEntries : l10n.flowCmMood,
                       onTap: () => showDailyLogSheet(
@@ -295,7 +302,7 @@ class HomeScreen extends StatelessWidget {
             // Intimacy & Notes (tight 12px spacing above, zero empty gap)
             LunaCard(
               palette: palette,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               onTap: () => showDailyLogSheet(
                 context,
                 state: state,
@@ -305,15 +312,15 @@ class HomeScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
                       color: LunaChartColors.ovulationLh.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(13),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.favorite_rounded,
-                      color: LunaChartColors.ovulationLh,
+                      color: LunaChartColors.ovulationInk(palette.brightness),
                       size: 20,
                     ),
                   ),
@@ -323,13 +330,14 @@ class HomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(l10n.intimacyNotes, style: Theme.of(context).textTheme.titleSmall),
+                        const SizedBox(height: 1),
                         Text(
                           activeLog.intimacy != null && activeLog.intimacy != IntimacyType.none
                               ? l10n.loggedIntimacy(activeLog.intimacy!.label)
                               : l10n.tapToLogIntimacy(
                                   formatLocalizedShortDate(activeDate, l10n),
                                 ),
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.28),
                         ),
                       ],
                     ),
@@ -347,9 +355,9 @@ class HomeScreen extends StatelessWidget {
               onTap: () => onOpenTab(3),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.biotech_rounded,
-                    color: LunaChartColors.ovulationLh,
+                    color: LunaChartColors.ovulationInk(palette.brightness),
                     size: 24,
                   ),
                   const SizedBox(width: 12),
@@ -375,7 +383,7 @@ class HomeScreen extends StatelessWidget {
                   Text(
                     l10n.compare,
                     style: TextStyle(
-                      color: palette.primary,
+                      color: palette.primaryInk,
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5,
                     ),
@@ -417,7 +425,11 @@ class _SmartPeriodHeroBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final palette = state.palette;
+    final b = palette.brightness;
     const coral = LunaChartColors.periodEstrogen;
+    final coralInk = LunaChartColors.periodInk(b);
+    const indigo = LunaChartColors.ovulationLh;
+    final indigoInk = LunaChartColors.ovulationInk(b);
 
     if (status.state == SmartPeriodState.activePeriod) {
       final hasTimer = state.profile.hasActiveProductTimer;
@@ -428,9 +440,9 @@ class _SmartPeriodHeroBar extends StatelessWidget {
       return LunaCard(
         key: const ValueKey('smart-period-active'),
         palette: palette,
-        color: coral.withValues(alpha: palette.brightness == Brightness.dark ? 0.22 : 0.10),
+        color: coral.withValues(alpha: b == Brightness.dark ? 0.20 : 0.09),
         borderColor: coral.withValues(alpha: 0.45),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         onTap: onOpenDailyLog,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,10 +450,10 @@ class _SmartPeriodHeroBar extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: coral,
+                    color: b == Brightness.dark ? const Color(0xFFBC3557) : const Color(0xFFD43A5B),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
@@ -458,86 +470,107 @@ class _SmartPeriodHeroBar extends StatelessWidget {
                       Text(
                         l10n.activePeriodTitle(status.dayNumber, status.totalDays),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: coral,
+                              color: coralInk,
+                              height: 1.25,
                             ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         l10n.activePeriodTapHint,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.3),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: coral),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded, color: coralInk),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 10,
+              runSpacing: 10,
               children: [
                 SquishTap(
                   key: const ValueKey('period-ended-btn'),
-                  pressedScale: 0.93,
+                  pressedScale: 0.94,
+                  semanticLabel: l10n.noBleedingEnded,
                   onTap: () => state.endPeriodFrom(activeDate),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: coral.withValues(alpha: 0.5)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.check_circle_outline_rounded, size: 15, color: coral),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            l10n.noBleedingEnded,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: coral,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: palette.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: coralInk.withValues(alpha: 0.48), width: 1.2),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle_outline_rounded, size: 17, color: coralInk),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              l10n.noBleedingEnded,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.2,
+                                fontWeight: FontWeight.w700,
+                                color: coralInk,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 SquishTap(
                   key: const ValueKey('product-timer-chip'),
-                  pressedScale: 0.93,
+                  pressedScale: 0.94,
+                  semanticLabel: timerLabel,
                   onTap: onOpenTimerSheet,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: hasTimer ? LunaChartColors.ovulationLh : palette.surface,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: LunaChartColors.ovulationLh.withValues(alpha: hasTimer ? 1 : 0.45),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: hasTimer
+                            ? (b == Brightness.dark ? indigo : const Color(0xFF4350D6))
+                            : palette.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: hasTimer
+                              ? (b == Brightness.dark ? indigo : const Color(0xFF4350D6))
+                              : indigoInk.withValues(alpha: 0.48),
+                          width: 1.2,
+                        ),
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          hasTimer ? Icons.timer_rounded : Icons.timer_outlined,
-                          size: 15,
-                          color: hasTimer ? Colors.white : LunaChartColors.ovulationLh,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          timerLabel,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: hasTimer ? Colors.white : LunaChartColors.ovulationLh,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            hasTimer ? Icons.timer_rounded : Icons.timer_outlined,
+                            size: 17,
+                            color: hasTimer
+                                ? (b == Brightness.dark ? const Color(0xFF14101C) : Colors.white)
+                                : indigoInk,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            timerLabel,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.2,
+                              fontWeight: FontWeight.w700,
+                              color: hasTimer
+                                  ? (b == Brightness.dark ? const Color(0xFF14101C) : Colors.white)
+                                  : indigoInk,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -552,20 +585,20 @@ class _SmartPeriodHeroBar extends StatelessWidget {
       return LunaCard(
         key: const ValueKey('smart-period-extend'),
         palette: palette,
-        color: coral.withValues(alpha: palette.brightness == Brightness.dark ? 0.18 : 0.08),
-        borderColor: coral.withValues(alpha: 0.40),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        color: coral.withValues(alpha: b == Brightness.dark ? 0.18 : 0.08),
+        borderColor: coral.withValues(alpha: 0.42),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         onTap: () => state.extendPeriodOneDay(activeDate),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: coral.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.add_circle_outline_rounded, color: coral, size: 22),
+              child: Icon(Icons.add_circle_outline_rounded, color: coralInk, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -574,7 +607,7 @@ class _SmartPeriodHeroBar extends StatelessWidget {
                 children: [
                   Text(
                     l10n.stillBleedingTitle,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: coral),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: coralInk, height: 1.25),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -582,20 +615,25 @@ class _SmartPeriodHeroBar extends StatelessWidget {
                       formatLocalizedShortDate(activeDate, l10n),
                       status.dayNumber,
                     ),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.3),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: coral,
+                color: b == Brightness.dark ? coral : const Color(0xFFD43A5B),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Text(
+              child: Text(
                 '+1d',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+                style: TextStyle(
+                  color: b == Brightness.dark ? const Color(0xFF1F0D18) : Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],
@@ -603,19 +641,20 @@ class _SmartPeriodHeroBar extends StatelessWidget {
       );
     }
 
-    // State 1: Start of New Period
+    // State 1: Start of New Period — rich coral gradient with AA+ white text contrast.
+    final startFill = b == Brightness.dark ? const Color(0xFFBC3557) : const Color(0xFFD43A5B);
     return LunaCard(
       key: const ValueKey('smart-period-start'),
       palette: palette,
-      color: coral,
-      borderColor: coral,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      color: startFill,
+      borderColor: startFill,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       onTap: () => state.startNewPeriod(activeDate),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(14),
@@ -631,6 +670,7 @@ class _SmartPeriodHeroBar extends StatelessWidget {
                   l10n.logPeriod,
                   style: const TextStyle(
                     fontSize: 16,
+                    height: 1.25,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
@@ -640,12 +680,14 @@ class _SmartPeriodHeroBar extends StatelessWidget {
                   l10n.startPeriodSubtitle(status.usualDays),
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Colors.white.withValues(alpha: 0.92),
+                    height: 1.3,
+                    color: Colors.white.withValues(alpha: 0.96),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 6),
           const Icon(Icons.add_rounded, color: Colors.white, size: 26),
         ],
       ),
@@ -668,6 +710,10 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
     builder: (ctx) {
       final l10n = ctx.l10n;
       final palette = state.palette;
+      final b = palette.brightness;
+      final ovInk = LunaChartColors.ovulationInk(b);
+      final ovFill = b == Brightness.dark ? LunaChartColors.ovulationLh : const Color(0xFF4350D6);
+      final ovFg = b == Brightness.dark ? const Color(0xFF14101C) : Colors.white;
       final hasTimer = state.profile.hasActiveProductTimer;
 
       return Padding(
@@ -699,6 +745,8 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
                     padding: EdgeInsets.only(right: h == 8 ? 0 : 10),
                     child: SquishTap(
                       pressedScale: 0.94,
+                      selected: active,
+                      semanticLabel: '${h}h ${l10n.timerHoursOption(h)}',
                       onTap: () async {
                         await state.startProductTimer(
                           h,
@@ -713,14 +761,16 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
                         }
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
                         decoration: BoxDecoration(
                           color: active
-                              ? LunaChartColors.ovulationLh
+                              ? ovFill
                               : LunaChartColors.ovulationLh.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: LunaChartColors.ovulationLh.withValues(alpha: active ? 1 : 0.35),
+                            color: active
+                                ? ovFill
+                                : ovInk.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Column(
@@ -730,7 +780,7 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
-                                color: active ? Colors.white : LunaChartColors.ovulationLh,
+                                color: active ? ovFg : ovInk,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -739,7 +789,8 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 11,
-                                color: active ? Colors.white70 : palette.textSecondary,
+                                height: 1.25,
+                                color: active ? ovFg.withValues(alpha: 0.90) : palette.textSecondary,
                               ),
                             ),
                           ],
@@ -754,6 +805,7 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
+                height: 48,
                 child: OutlinedButton.icon(
                   onPressed: () async {
                     await state.cancelProductTimer();
@@ -791,8 +843,10 @@ class _NowWhatPhaseCard extends StatelessWidget {
     String symptoms,
     String normal,
     Color accent,
+    Color accentInk,
     IconData icon,
   }) _content(AppLocalizations l10n) {
+    final b = palette.brightness;
     return switch (phase) {
       CyclePhase.period => (
           title: l10n.phasePeriod,
@@ -803,6 +857,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
           symptoms: l10n.phasePeriodSymptoms,
           normal: l10n.phasePeriodNormal,
           accent: LunaChartColors.periodEstrogen,
+          accentInk: LunaChartColors.periodInk(b),
           icon: Icons.water_drop_rounded,
         ),
       CyclePhase.follicular => (
@@ -814,6 +869,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
           symptoms: l10n.phaseFollicularSymptoms,
           normal: l10n.phaseFollicularNormal,
           accent: LunaChartColors.fertileWindow,
+          accentInk: LunaChartColors.fertileInk(b),
           icon: Icons.wb_twilight_rounded,
         ),
       CyclePhase.fertile || CyclePhase.ovulation => (
@@ -825,6 +881,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
           symptoms: l10n.phaseOvulationSymptoms,
           normal: l10n.phaseOvulationNormal,
           accent: LunaChartColors.ovulationLh,
+          accentInk: LunaChartColors.ovulationInk(b),
           icon: Icons.auto_awesome_rounded,
         ),
       CyclePhase.luteal => (
@@ -836,6 +893,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
           symptoms: l10n.phaseLutealSymptoms,
           normal: l10n.phaseLutealNormal,
           accent: LunaChartColors.progesterone,
+          accentInk: LunaChartColors.progesteroneInk(b),
           icon: Icons.nights_stay_rounded,
         ),
     };
@@ -843,6 +901,9 @@ class _NowWhatPhaseCard extends StatelessWidget {
 
   void _openLearnMore(BuildContext context, AppLocalizations l10n) {
     final c = _content(l10n);
+    final b = palette.brightness;
+    final btnBg = b == Brightness.dark ? c.accent : c.accentInk;
+    final btnFg = b == Brightness.dark ? const Color(0xFF14101C) : Colors.white;
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -886,7 +947,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
                       color: c.accent.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(c.icon, color: c.accent, size: 21),
+                    child: Icon(c.icon, color: c.accentInk, size: 21),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -902,7 +963,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
               const SizedBox(height: 18),
               _EduSection(
                 palette: palette,
-                accent: LunaChartColors.ovulationLh,
+                accent: LunaChartColors.ovulationInk(b),
                 icon: Icons.waves_rounded,
                 title: sheetL10n.learnMoreHormones,
                 body: c.hormones,
@@ -910,7 +971,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
               const SizedBox(height: 12),
               _EduSection(
                 palette: palette,
-                accent: LunaChartColors.periodEstrogen,
+                accent: LunaChartColors.periodInk(b),
                 icon: Icons.spa_rounded,
                 title: sheetL10n.learnMoreSymptoms,
                 body: c.symptoms,
@@ -918,7 +979,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
               const SizedBox(height: 12),
               _EduSection(
                 palette: palette,
-                accent: LunaChartColors.fertileWindow,
+                accent: LunaChartColors.fertileInk(b),
                 icon: Icons.verified_outlined,
                 title: sheetL10n.learnMoreNormal,
                 body: c.normal,
@@ -928,8 +989,8 @@ class _NowWhatPhaseCard extends StatelessWidget {
                 height: 48,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: c.accent,
-                    foregroundColor: Colors.white,
+                    backgroundColor: btnBg,
+                    foregroundColor: btnFg,
                   ),
                   onPressed: () => Navigator.of(ctx).pop(),
                   child: Text(
@@ -953,14 +1014,14 @@ class _NowWhatPhaseCard extends StatelessWidget {
     return LunaCard(
       palette: palette,
       borderColor: c.accent.withValues(alpha: 0.28),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: c.accent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
@@ -968,14 +1029,15 @@ class _NowWhatPhaseCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(c.icon, size: 13, color: c.accent),
+                    Icon(c.icon, size: 13, color: c.accentInk),
                     const SizedBox(width: 5),
                     Text(
                       l10n.nowWhatHeader,
                       style: TextStyle(
                         fontSize: 11.5,
+                        height: 1.2,
                         fontWeight: FontWeight.w800,
-                        color: c.accent,
+                        color: c.accentInk,
                       ),
                     ),
                   ],
@@ -994,23 +1056,34 @@ class _NowWhatPhaseCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(c.summary, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text(
+            c.summary,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
+          ),
           const SizedBox(height: 10),
           _TipLine(accent: c.accent, text: c.tip1),
           const SizedBox(height: 6),
           _TipLine(accent: c.accent, text: c.tip2),
-          const SizedBox(height: 10),
+          const SizedBox(height: 2),
           SquishTap(
             pressedScale: 0.96,
+            semanticLabel: l10n.whatDoesThisMean,
             onTap: () => _openLearnMore(context, l10n),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text(
-                l10n.whatDoesThisMean,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.accent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l10n.whatDoesThisMean,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
+                    color: c.accentInk,
+                  ),
                 ),
               ),
             ),
@@ -1116,9 +1189,10 @@ class _WeekStripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final onPrimary = palette.onPrimary;
     final days = List<DateTime>.generate(21, (i) => addDays(today, i - 10));
     return SizedBox(
-      height: 86,
+      height: 94,
       child: ListView.separated(
         physics: kLunaScrollPhysics,
         scrollDirection: Axis.horizontal,
@@ -1142,11 +1216,13 @@ class _WeekStripCard extends StatelessWidget {
           return SquishTap(
             pressedScale: 0.90,
             selectionHaptic: true,
+            selected: isSelected,
+            semanticLabel: '${safeWeekdayShort(d, l10n.localeName)} ${d.day}',
             onTap: () => onSelect(d),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,
-              width: 52,
+              width: 54,
               decoration: BoxDecoration(
                 color: isSelected ? palette.primary : palette.surface,
                 borderRadius: BorderRadius.circular(20),
@@ -1180,13 +1256,16 @@ class _WeekStripCard extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
                         safeWeekdayShort(d, l10n.localeName),
                         style: TextStyle(
                           fontSize: 10.5,
+                          height: 1.2,
                           fontWeight: FontWeight.w600,
-                          color: isSelected ? Colors.white70 : palette.textSecondary,
+                          color: isSelected
+                              ? onPrimary.withValues(alpha: 0.85)
+                              : palette.textSecondary,
                         ),
                       ),
                     ),
@@ -1197,10 +1276,10 @@ class _WeekStripCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: isSelected ? Colors.white : palette.textPrimary,
+                      color: isSelected ? onPrimary : palette.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -1208,18 +1287,20 @@ class _WeekStripCard extends StatelessWidget {
                         width: 5,
                         height: 5,
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.white : dotColor,
+                          color: isSelected ? onPrimary : dotColor,
                           shape: BoxShape.circle,
                         ),
                       ),
                       if (cd >= 1 && cd <= 60) ...[
-                        const SizedBox(width: 2),
+                        const SizedBox(width: 2.5),
                         Text(
                           'D$cd',
                           style: TextStyle(
-                            fontSize: 8.5,
+                            fontSize: 8.8,
                             fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white70 : palette.textSecondary,
+                            color: isSelected
+                                ? onPrimary.withValues(alpha: 0.85)
+                                : palette.textSecondary,
                           ),
                         ),
                       ],
@@ -1253,6 +1334,7 @@ class _DynamicInsightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final b = palette.brightness;
     final phase = prediction.phaseFor(activeDate);
     final cd = prediction.cycleDayFor(activeDate);
     final daysToOv = prediction.daysUntilOvulation(activeDate);
@@ -1261,6 +1343,7 @@ class _DynamicInsightCard extends StatelessWidget {
     String headline;
     String subtitle;
     Color accent;
+    Color accentInk;
 
     if (phase == CyclePhase.period) {
       headline = l10n.insightPeriodDay(cd);
@@ -1268,12 +1351,14 @@ class _DynamicInsightCard extends StatelessWidget {
         formatLocalizedShortDate(prediction.ovulationDate, l10n),
       );
       accent = LunaChartColors.periodEstrogen;
+      accentInk = LunaChartColors.periodInk(b);
     } else if (phase == CyclePhase.ovulation) {
       headline = mode == AppMode.ttc ? l10n.insightOvulationTtc : l10n.insightOvulation;
       subtitle = l10n.insightOvulationSub(
         formatLocalizedShortDate(prediction.predictedNextPeriodStart, l10n),
       );
       accent = LunaChartColors.ovulationLh;
+      accentInk = LunaChartColors.ovulationInk(b);
     } else if (phase == CyclePhase.fertile) {
       headline = daysToOv > 0
           ? l10n.insightDaysToOvulation(daysToOv)
@@ -1285,12 +1370,14 @@ class _DynamicInsightCard extends StatelessWidget {
               formatLocalizedShortDate(prediction.fertileEnd, l10n),
             );
       accent = LunaChartColors.fertileWindow;
+      accentInk = LunaChartColors.fertileInk(b);
     } else if (daysToOv > 0) {
       headline = l10n.insightDaysToOvulation(daysToOv);
       subtitle = l10n.insightFollicularSub(
         formatLocalizedShortDate(prediction.fertileStart, l10n),
       );
       accent = palette.primary;
+      accentInk = palette.primaryInk;
     } else {
       headline = daysToPeriod > 0
           ? l10n.insightPeriodInDays(daysToPeriod)
@@ -1300,6 +1387,7 @@ class _DynamicInsightCard extends StatelessWidget {
         prediction.predictedPeriodLength,
       );
       accent = LunaChartColors.progesterone;
+      accentInk = LunaChartColors.progesteroneInk(b);
     }
 
     final ovSourceNote = switch (prediction.ovulationSource) {
@@ -1330,7 +1418,7 @@ class _DynamicInsightCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   headline,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: accent),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: accentInk),
                 ),
               ),
               if (prediction.isIrregular)
@@ -1342,10 +1430,10 @@ class _DynamicInsightCard extends StatelessWidget {
                   ),
                   child: Text(
                     l10n.irregularBadge,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: LunaChartColors.irregular,
+                      color: LunaChartColors.irregularInk(b),
                     ),
                   ),
                 ),
@@ -1389,6 +1477,7 @@ class _PregnancyHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final onPrimary = palette.onPrimary;
     return LunaCard(
       palette: palette,
       color: palette.primary,
@@ -1402,12 +1491,12 @@ class _PregnancyHeroCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: onPrimary.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   l10n.pregTrimester(status.trimester),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                  style: TextStyle(color: onPrimary, fontWeight: FontWeight.w700, fontSize: 12),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1417,7 +1506,7 @@ class _PregnancyHeroCard extends StatelessWidget {
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5),
+                  style: TextStyle(color: onPrimary, fontWeight: FontWeight.w600, fontSize: 12.5),
                 ),
               ),
             ],
@@ -1425,8 +1514,8 @@ class _PregnancyHeroCard extends StatelessWidget {
           const SizedBox(height: 18),
           Text(
             '${status.weeks}w ${status.daysRemainder}d',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: onPrimary,
               fontSize: 40,
               fontWeight: FontWeight.w800,
               letterSpacing: -1,
@@ -1437,7 +1526,7 @@ class _PregnancyHeroCard extends StatelessWidget {
             l10n.pregDueDateLine(
               formatLocalizedDate(status.dueDate, 'MMMM d, yyyy', l10n.localeName),
             ),
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13.5),
+            style: TextStyle(color: onPrimary.withValues(alpha: 0.9), fontSize: 13.5),
           ),
           const SizedBox(height: 18),
           ClipRRect(
@@ -1445,8 +1534,8 @@ class _PregnancyHeroCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: status.progress,
               minHeight: 9,
-              backgroundColor: Colors.white.withValues(alpha: 0.25),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+              backgroundColor: onPrimary.withValues(alpha: 0.25),
+              valueColor: AlwaysStoppedAnimation<Color>(onPrimary),
             ),
           ),
           const SizedBox(height: 8),
@@ -1457,21 +1546,21 @@ class _PregnancyHeroCard extends StatelessWidget {
                 child: Text(
                   'T1 · 1–13w',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 10.5),
+                  style: TextStyle(color: onPrimary.withValues(alpha: 0.85), fontSize: 10.5),
                 ),
               ),
               Flexible(
                 child: Text(
                   'T2 · 14–27w',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 10.5),
+                  style: TextStyle(color: onPrimary.withValues(alpha: 0.85), fontSize: 10.5),
                 ),
               ),
               Flexible(
                 child: Text(
                   'T3 · 28–40w',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 10.5),
+                  style: TextStyle(color: onPrimary.withValues(alpha: 0.85), fontSize: 10.5),
                 ),
               ),
             ],
@@ -1500,7 +1589,7 @@ class _PregnancyInsightCard extends StatelessWidget {
               color: palette.primarySoft,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(Icons.spa_rounded, color: palette.primary, size: 26),
+            child: Icon(Icons.spa_rounded, color: palette.primaryInk, size: 26),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1542,37 +1631,37 @@ class _CompactTripleTile extends StatelessWidget {
     return LunaCard(
       palette: palette,
       radius: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: color, size: 21),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               title,
               maxLines: 1,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             subtitle,
             maxLines: 2,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5, height: 1.2),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.8, height: 1.25),
           ),
         ],
       ),
@@ -1602,18 +1691,18 @@ class _CompactActionTile extends StatelessWidget {
     return LunaCard(
       palette: palette,
       radius: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
       onTap: onTap,
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 19),
+            child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -1627,13 +1716,13 @@ class _CompactActionTile extends StatelessWidget {
                   child: Text(
                     title,
                     maxLines: 1,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: 13, height: 1.25, fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(
                   subtitle,
                   maxLines: 2,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5, height: 1.2),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.8, height: 1.25),
                 ),
               ],
             ),

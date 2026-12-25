@@ -68,35 +68,44 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 const SizedBox(width: 8),
                 SquishTap(
                   pressedScale: 0.93,
+                  semanticLabel: _editPeriodMode ? l10n.done : l10n.editPeriod,
                   onTap: () => setState(() => _editPeriodMode = !_editPeriodMode),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutBack,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: _editPeriodMode
-                          ? LunaChartColors.periodEstrogen
-                          : palette.primarySoft,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _editPeriodMode ? Icons.check_rounded : Icons.edit_calendar_rounded,
-                          size: 17,
-                          color: _editPeriodMode ? Colors.white : palette.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _editPeriodMode ? l10n.done : l10n.editPeriod,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                            color: _editPeriodMode ? Colors.white : palette.primary,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutBack,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _editPeriodMode
+                            ? (palette.brightness == Brightness.dark
+                                ? LunaChartColors.periodEstrogen
+                                : const Color(0xFFD43A5B))
+                            : palette.primarySoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _editPeriodMode ? Icons.check_rounded : Icons.edit_calendar_rounded,
+                            size: 18,
+                            color: _editPeriodMode ? Colors.white : palette.primaryInk,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _editPeriodMode ? l10n.done : l10n.editPeriod,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: _editPeriodMode ? Colors.white : palette.primaryInk,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -104,7 +113,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Wrap(
               spacing: 12,
               runSpacing: 6,
@@ -118,7 +127,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
           const SizedBox(height: 6),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: weekdayHeaders
                   .map((d) => Expanded(
@@ -129,6 +138,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               d,
                               style: TextStyle(
                                 fontSize: 11,
+                                height: 1.2,
                                 fontWeight: FontWeight.w700,
                                 color: palette.textSecondary,
                               ),
@@ -143,7 +153,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           Expanded(
             child: ListView.builder(
               physics: kLunaScrollPhysics,
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 118),
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 118),
               controller: _scrollCtrl,
               itemCount: _months.length,
               itemBuilder: (ctx, idx) {
@@ -169,9 +179,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 7,
-                          mainAxisSpacing: 6,
-                          crossAxisSpacing: 5,
-                          childAspectRatio: 0.96,
+                          mainAxisSpacing: 5,
+                          crossAxisSpacing: 4,
+                          childAspectRatio: 0.90,
                         ),
                         itemCount: cellCount,
                         itemBuilder: (ctx, cIdx) {
@@ -193,21 +203,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           Border? border;
 
                           if (isLoggedPeriod) {
-                            bg = LunaChartColors.periodEstrogen;
+                            bg = palette.brightness == Brightness.dark
+                                ? LunaChartColors.periodEstrogen
+                                : const Color(0xFFD43A5B);
                             fg = Colors.white;
                           } else if (isPredictedPeriod) {
                             bg = LunaChartColors.periodEstrogen.withValues(alpha: 0.14);
-                            fg = LunaChartColors.periodEstrogen;
+                            fg = LunaChartColors.periodInk(palette.brightness);
                             border = Border.all(
                               color: LunaChartColors.periodEstrogen.withValues(alpha: 0.55),
                               width: 1.2,
                             );
                           } else if (isOvulation) {
-                            bg = LunaChartColors.ovulationLh;
+                            bg = palette.brightness == Brightness.dark
+                                ? LunaChartColors.ovulationLh
+                                : const Color(0xFF4350D6);
                             fg = Colors.white;
                           } else if (isFertile) {
                             bg = LunaChartColors.fertileWindow.withValues(alpha: 0.18);
-                            fg = LunaChartColors.fertileWindow;
+                            fg = LunaChartColors.fertileInk(palette.brightness);
                           }
 
                           if (isToday) {

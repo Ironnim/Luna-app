@@ -169,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.translate_rounded, color: palette.primary, size: 20),
+                    Icon(Icons.translate_rounded, color: palette.primaryInk, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(l10n.languageTitle, style: Theme.of(context).textTheme.titleMedium),
@@ -180,35 +180,47 @@ class SettingsScreen extends StatelessWidget {
                 Text(l10n.languageSubtitle, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 12),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: LunaLanguageOption.all.map((opt) {
                     final selected = p.languageCode == opt.code;
                     return SquishTap(
                       key: ValueKey('lang-${opt.code}'),
                       pressedScale: 0.93,
                       selectionHaptic: true,
+                      selected: selected,
+                      semanticLabel: opt.nativeName,
                       onTap: () => state.setLanguage(opt.code),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 240),
-                        curve: Curves.easeOutBack,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? palette.primary
-                              : palette.surfaceAlt.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: selected ? palette.primary : palette.border,
-                            width: selected ? 1.6 : 1,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48, minWidth: 72),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutBack,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? palette.primary
+                                : palette.surfaceAlt.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: selected ? palette.primary : palette.border,
+                              width: selected ? 1.6 : 1,
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          opt.nativeName,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                            color: selected ? Colors.white : palette.textPrimary,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                opt.nativeName,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  height: 1.2,
+                                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                                  color: selected ? palette.onPrimary : palette.textPrimary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -233,7 +245,7 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     backgroundColor: palette.primarySoft,
-                    child: Icon(Icons.person_rounded, color: palette.primary),
+                    child: Icon(Icons.person_rounded, color: palette.primaryInk),
                   ),
                   title: Text(l10n.displayName),
                   subtitle: Text(
@@ -283,6 +295,8 @@ class SettingsScreen extends StatelessWidget {
                     child: SquishTap(
                       pressedScale: 0.96,
                       selectionHaptic: true,
+                      selected: selected,
+                      semanticLabel: localizedThemeName(l10n, t.id),
                       onTap: () => state.setTheme(t.id),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 260),
@@ -336,7 +350,7 @@ class SettingsScreen extends StatelessWidget {
                               ),
                             ),
                             if (selected)
-                              Icon(Icons.check_circle_rounded, color: palette.primary, size: 22),
+                              Icon(Icons.check_circle_rounded, color: palette.primaryInk, size: 22),
                           ],
                         ),
                       ),
@@ -369,6 +383,7 @@ class SettingsScreen extends StatelessWidget {
                 Text(l10n.cycleDefaultsTitle, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 _SettingCounter(
+                  palette: palette,
                   label: l10n.cycleLengthLabel,
                   value: l10n.daysUnit(p.defaultCycleLength),
                   onDec: () => state.updateProfile(
@@ -381,6 +396,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingCounter(
+                  palette: palette,
                   label: l10n.periodLengthLabel,
                   value: l10n.daysUnit(p.defaultPeriodLength),
                   onDec: () => state.updateProfile(
@@ -393,6 +409,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingCounter(
+                  palette: palette,
                   label: l10n.lutealPhaseLabel,
                   value: l10n.daysUnit(p.defaultLutealLength),
                   onDec: () => state.updateProfile(
@@ -420,7 +437,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.pin_rounded, color: palette.primary),
+                  leading: Icon(Icons.pin_rounded, color: palette.primaryInk),
                   title: Text(p.hasPin ? l10n.pinEnabled : l10n.setPin),
                   subtitle: Text(
                     p.hasPin ? l10n.pinEnabledSub : l10n.pinDisabledSub,
@@ -534,6 +551,10 @@ class SettingsScreen extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: palette.primaryInk,
+                        minimumSize: const Size(0, 48),
+                      ),
                       onPressed: () => _pickBbtTime(context),
                       icon: const Icon(Icons.schedule_rounded, size: 17),
                       label: Text(l10n.changeTime(bbtTimeStr)),
@@ -551,7 +572,11 @@ class SettingsScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.shield_rounded, color: LunaChartColors.fertileWindow, size: 22),
+                Icon(
+                  Icons.shield_rounded,
+                  color: LunaChartColors.fertileInk(palette.brightness),
+                  size: 22,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -570,12 +595,14 @@ class SettingsScreen extends StatelessWidget {
 
 class _SettingCounter extends StatelessWidget {
   const _SettingCounter({
+    required this.palette,
     required this.label,
     required this.value,
     required this.onDec,
     required this.onInc,
   });
 
+  final LunaPalette palette;
   final String label;
   final String value;
   final VoidCallback onDec;
@@ -583,28 +610,41 @@ class _SettingCounter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.25),
+            ),
+          ),
           SquishTap(
-            pressedScale: 0.80,
+            pressedScale: 0.84,
             selectionHaptic: true,
+            semanticLabel: '$label -',
             onTap: onDec,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: cs.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: palette.primary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.remove_rounded, size: 18, color: palette.primaryInk),
+                ),
               ),
-              child: Icon(Icons.remove_rounded, size: 18, color: cs.primary),
             ),
           ),
           SizedBox(
-            width: 78,
+            width: 72,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Padding(
@@ -617,17 +657,24 @@ class _SettingCounter extends StatelessWidget {
             ),
           ),
           SquishTap(
-            pressedScale: 0.80,
+            pressedScale: 0.84,
             selectionHaptic: true,
+            semanticLabel: '$label +',
             onTap: onInc,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: cs.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: palette.primary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.add_rounded, size: 18, color: palette.primaryInk),
+                ),
               ),
-              child: Icon(Icons.add_rounded, size: 18, color: cs.primary),
             ),
           ),
         ],

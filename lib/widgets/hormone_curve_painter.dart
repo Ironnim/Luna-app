@@ -82,6 +82,14 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
     final cd = rawCd.clamp(1, cycleLen);
     final phase = prediction.phaseFor(activeDate);
 
+    final b = widget.palette.brightness;
+    final badgeInk = switch (phase) {
+      CyclePhase.period => LunaChartColors.periodInk(b),
+      CyclePhase.fertile => LunaChartColors.fertileInk(b),
+      CyclePhase.ovulation => LunaChartColors.ovulationInk(b),
+      CyclePhase.luteal => LunaChartColors.progesteroneInk(b),
+      CyclePhase.follicular => LunaChartColors.periodInk(b),
+    };
     final badgeColor = switch (phase) {
       CyclePhase.period => LunaChartColors.periodEstrogen,
       CyclePhase.fertile => LunaChartColors.fertileWindow,
@@ -125,8 +133,8 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
                 palette: palette,
                 borderRadius: BorderRadius.circular(999),
                 blurSigma: 12,
-                opacity: 0.72,
-                borderColor: badgeColor.withValues(alpha: 0.35),
+                opacity: 0.78,
+                borderColor: badgeColor.withValues(alpha: 0.42),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 shadows: const [],
@@ -135,7 +143,7 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: badgeColor,
+                    color: badgeInk,
                   ),
                 ),
               ),
@@ -488,7 +496,12 @@ class _HormoneCurvePainter extends CustomPainter {
       tp.paint(canvas, Offset(clampedX, baseY + 7));
     }
 
-    drawAxisLabel('CD 1', xForDay(1), LunaChartColors.periodEstrogen, bold: true);
+    drawAxisLabel(
+      'CD 1',
+      xForDay(1),
+      LunaChartColors.periodInk(palette.brightness),
+      bold: true,
+    );
     drawAxisLabel(
       follLabel,
       xForDay((periodLength + (ovulationDay - 5)) / 2),
@@ -497,7 +510,7 @@ class _HormoneCurvePainter extends CustomPainter {
     drawAxisLabel(
       'Ov D$ovulationDay',
       ovX,
-      LunaChartColors.ovulationLh,
+      LunaChartColors.ovulationInk(palette.brightness),
       bold: true,
     );
     drawAxisLabel(

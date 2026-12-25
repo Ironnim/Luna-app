@@ -24,8 +24,10 @@ git pull origin main
 ```
 Confirm the working tree is clean before editing.
 
-### b. Implement changes & verify with tests and analyzer
-Apply the requested changes cleanly, preserve the offline-only architecture and existing visual/motion design (`LunaPalette`, `SquishTap`, `FrostedGlassContainer`, `LunaAmbientBackground`, `BouncingScrollPhysics`), add or update unit/layout tests for changed behavior, and run:
+### b. Consult UI/UX Pro Max before UI changes, implement & verify
+Before making any UI/UX, theme, layout, accessibility, or chart-styling change, consult the bundled **UI/UX Pro Max** skill in `.agents/skills/ui-ux-pro-max/` (use `SKILL.md`, `data/stacks/flutter.csv`, and `python3 .agents/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain ux`). Maintain Android **48dp minimum touch targets**, **WCAG AA contrast (≥ 4.5:1 for normal text)**, clean wrapping across `en`, `fr`, `hi`, and `gu`, and the fixed 4-color semantic graph palette (`#F0627D`, `#26A69A`, `#6C7BFF`, `#F2A65A`).
+
+Apply the requested changes cleanly, preserve the offline-only architecture and existing visual/motion design (`LunaPalette`, `LunaChartColors`, `SquishTap`, `FrostedGlassContainer`, `LunaAmbientBackground`, `BouncingScrollPhysics`), add or update unit/layout tests for changed behavior, and run:
 ```bash
 flutter analyze --no-fatal-infos
 flutter test -r expanded

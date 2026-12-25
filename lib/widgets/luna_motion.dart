@@ -29,6 +29,8 @@ class SquishTap extends StatefulWidget {
     this.pressedScale = 0.92,
     this.haptic = true,
     this.selectionHaptic = false,
+    this.semanticLabel,
+    this.selected,
   });
 
   final Widget child;
@@ -36,6 +38,8 @@ class SquishTap extends StatefulWidget {
   final double pressedScale;
   final bool haptic;
   final bool selectionHaptic;
+  final String? semanticLabel;
+  final bool? selected;
 
   @override
   State<SquishTap> createState() => _SquishTapState();
@@ -65,6 +69,10 @@ class _SquishTapState extends State<SquishTap>
     double damping = 16,
     double velocity = 0.0,
   }) {
+    if (mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _ctrl.value = 1.0;
+      return;
+    }
     final sim = SpringSimulation(
       SpringDescription(mass: 1.0, stiffness: stiffness, damping: damping),
       _ctrl.value,
@@ -84,7 +92,6 @@ class _SquishTapState extends State<SquishTap>
   void _handlePointerUp(PointerUpEvent e) {
     if (!_pointerActive) return;
     _pointerActive = false;
-    // Slight outward bounce velocity so quick taps still visibly "pop".
     _springTo(1.0, stiffness: 320, damping: 13, velocity: 1.8);
     _downPos = null;
   }
@@ -105,8 +112,9 @@ class _SquishTapState extends State<SquishTap>
 
   void _handleTap() {
     if (widget.onTap == null) return;
-    // Extra playful pop on fast taps where pointer down/up was brief.
-    if (_ctrl.value > 0.97) {
+    final reduced =
+        mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (!reduced && _ctrl.value > 0.97) {
       _ctrl.value = widget.pressedScale;
       _springTo(1.0, stiffness: 320, damping: 13, velocity: 1.8);
     }
@@ -123,19 +131,25 @@ class _SquishTapState extends State<SquishTap>
   @override
   Widget build(BuildContext context) {
     if (widget.onTap == null) return widget.child;
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: _handlePointerDown,
-      onPointerUp: _handlePointerUp,
-      onPointerMove: _handlePointerMove,
-      onPointerCancel: _handlePointerCancel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _handleTap,
-        child: ScaleTransition(
-          scale: _ctrl,
-          alignment: Alignment.center,
-          child: widget.child,
+    return Semantics(
+      button: true,
+      enabled: true,
+      selected: widget.selected,
+      label: widget.semanticLabel,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _handlePointerDown,
+        onPointerUp: _handlePointerUp,
+        onPointerMove: _handlePointerMove,
+        onPointerCancel: _handlePointerCancel,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _handleTap,
+          child: ScaleTransition(
+            scale: _ctrl,
+            alignment: Alignment.center,
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -516,7 +530,7 @@ class FrostedBottomNav extends StatelessWidget {
             ),
           ],
           child: SizedBox(
-            height: 60,
+            height: 62,
             child: Stack(
               children: [
                 AnimatedAlign(
@@ -559,6 +573,8 @@ class FrostedBottomNav extends StatelessWidget {
                       child: SquishTap(
                         pressedScale: 0.86,
                         selectionHaptic: true,
+                        selected: selected,
+                        semanticLabel: item.$3,
                         onTap: () => onTap(i),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -566,18 +582,18 @@ class FrostedBottomNav extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               AnimatedScale(
-                                scale: selected ? 1.18 : 1.0,
+                                scale: selected ? 1.16 : 1.0,
                                 duration: const Duration(milliseconds: 320),
                                 curve: Curves.easeOutBack,
                                 child: Icon(
                                   selected ? item.$2 : item.$1,
                                   size: 22,
                                   color: selected
-                                      ? palette.primary
+                                      ? palette.primaryInk
                                       : palette.textSecondary,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 3),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
@@ -585,10 +601,11 @@ class FrostedBottomNav extends StatelessWidget {
                                   maxLines: 1,
                                   style: TextStyle(
                                     fontSize: 10.5,
+                                    height: 1.15,
                                     fontWeight:
-                                        selected ? FontWeight.w800 : FontWeight.w500,
+                                        selected ? FontWeight.w800 : FontWeight.w600,
                                     color: selected
-                                        ? palette.primary
+                                        ? palette.primaryInk
                                         : palette.textSecondary,
                                   ),
                                 ),

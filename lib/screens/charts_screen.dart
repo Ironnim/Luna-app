@@ -51,19 +51,25 @@ class ChartsScreen extends StatelessWidget {
               SquishTap(
                 pressedScale: 0.92,
                 selectionHaptic: true,
+                semanticLabel: unit == TempUnit.celsius ? '°C / °F' : '°F / °C',
                 onTap: state.toggleTempUnit,
-                child: FrostedGlassContainer(
-                  palette: palette,
-                  borderRadius: BorderRadius.circular(999),
-                  blurSigma: 14,
-                  borderColor: palette.primary.withValues(alpha: 0.25),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Text(
-                    unit == TempUnit.celsius ? '°C  |  °f' : '°c  |  °F',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: palette.primary,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: FrostedGlassContainer(
+                    palette: palette,
+                    borderRadius: BorderRadius.circular(999),
+                    blurSigma: 14,
+                    borderColor: palette.primary.withValues(alpha: 0.25),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+                    child: Center(
+                      child: Text(
+                        unit == TempUnit.celsius ? '°C  |  °f' : '°c  |  °F',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: palette.primaryInk,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -108,7 +114,8 @@ class ChartsScreen extends StatelessWidget {
                     IconButton.filledTonal(
                       style: IconButton.styleFrom(
                         backgroundColor: palette.surfaceAlt,
-                        foregroundColor: palette.primary,
+                        foregroundColor: palette.primaryInk,
+                        minimumSize: const Size(48, 48),
                       ),
                       onPressed: () => showDailyLogSheet(
                         context,
@@ -156,40 +163,43 @@ class ChartsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  palette: palette,
-                  label: l10n.avgCycle,
-                  value: '${pred.predictedCycleLength}d',
-                  sub: 'σ = ${pred.cycleLengthStdDev}d',
-                  color: LunaChartColors.ovulationLh,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    palette: palette,
+                    label: l10n.avgCycle,
+                    value: '${pred.predictedCycleLength}d',
+                    sub: 'σ = ${pred.cycleLengthStdDev}d',
+                    color: LunaChartColors.ovulationInk(palette.brightness),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatCard(
-                  palette: palette,
-                  label: l10n.avgPeriod,
-                  value: '${pred.predictedPeriodLength}d',
-                  sub: l10n.lutealApprox(pred.estimatedLutealLength),
-                  color: LunaChartColors.periodEstrogen,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    palette: palette,
+                    label: l10n.avgPeriod,
+                    value: '${pred.predictedPeriodLength}d',
+                    sub: l10n.lutealApprox(pred.estimatedLutealLength),
+                    color: LunaChartColors.periodInk(palette.brightness),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatCard(
-                  palette: palette,
-                  label: l10n.irregularLabel,
-                  value: '$irregularCount',
-                  sub: pred.isIrregular ? l10n.flaggedLabel : l10n.regularLabel,
-                  color: irregularCount > 0 || pred.isIrregular
-                      ? LunaChartColors.irregular
-                      : LunaChartColors.fertileWindow,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    palette: palette,
+                    label: l10n.irregularLabel,
+                    value: '$irregularCount',
+                    sub: pred.isIrregular ? l10n.flaggedLabel : l10n.regularLabel,
+                    color: irregularCount > 0 || pred.isIrregular
+                        ? LunaChartColors.irregularInk(palette.brightness)
+                        : LunaChartColors.fertileInk(palette.brightness),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           LunaCard(
@@ -251,7 +261,7 @@ class ChartsScreen extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               fontSize: 12.5,
                               color: c.isIrregular
-                                  ? LunaChartColors.irregular
+                                  ? LunaChartColors.irregularInk(palette.brightness)
                                   : palette.textSecondary,
                             ),
                           ),
@@ -276,6 +286,7 @@ class _CyclePatternsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fertileInk = LunaChartColors.fertileInk(palette.brightness);
     return LunaCard(
       palette: palette,
       borderColor: LunaChartColors.fertileWindow.withValues(alpha: 0.28),
@@ -286,15 +297,15 @@ class _CyclePatternsCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: LunaChartColors.fertileWindow.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.insights_rounded,
-                  color: LunaChartColors.fertileWindow,
+                  color: fertileInk,
                   size: 18,
                 ),
               ),
@@ -375,6 +386,9 @@ class _DeviationReflectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final palette = state.palette;
+    final progInk = LunaChartColors.progesteroneInk(palette.brightness);
+    final fertileInk = LunaChartColors.fertileInk(palette.brightness);
+    final onAmber = LunaChartColors.onColor(LunaChartColors.progesterone);
     final existing = state.reflectionFor(deviation.cycleStart);
     final selectedTags = existing?.tags.toSet() ?? <String>{};
     final prompt = deviation.kind == CycleDeviationKind.periodLength
@@ -394,9 +408,9 @@ class _DeviationReflectionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.psychology_alt_rounded,
-                color: LunaChartColors.progesterone,
+                color: progInk,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -404,7 +418,7 @@ class _DeviationReflectionCard extends StatelessWidget {
                 child: Text(
                   l10n.reflectionTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: LunaChartColors.progesterone,
+                        color: progInk,
                       ),
                 ),
               ),
@@ -425,9 +439,12 @@ class _DeviationReflectionCard extends StatelessWidget {
             runSpacing: 8,
             children: LunaReflectionTags.all.map((tag) {
               final isSelected = selectedTags.contains(tag);
+              final label = localizedReflectionTag(l10n, tag);
               return SquishTap(
                 pressedScale: 0.92,
                 selectionHaptic: true,
+                selected: isSelected,
+                semanticLabel: label,
                 onTap: () {
                   final next = Set<String>.from(selectedTags);
                   if (isSelected) {
@@ -443,27 +460,36 @@ class _DeviationReflectionCard extends StatelessWidget {
                     ),
                   );
                 },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutBack,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? LunaChartColors.progesterone
-                        : palette.surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
                       color: isSelected
                           ? LunaChartColors.progesterone
-                          : palette.border,
+                          : palette.surface,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: isSelected
+                            ? LunaChartColors.progesterone
+                            : palette.border,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    localizedReflectionTag(l10n, tag),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      color: isSelected ? Colors.white : palette.textPrimary,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.2,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected ? onAmber : palette.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -474,17 +500,17 @@ class _DeviationReflectionCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle_rounded,
                   size: 14,
-                  color: LunaChartColors.fertileWindow,
+                  color: fertileInk,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   l10n.reflectionSaved,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontSize: 11.5,
-                        color: LunaChartColors.fertileWindow,
+                        color: fertileInk,
                         fontWeight: FontWeight.w600,
                       ),
                 ),
@@ -546,23 +572,27 @@ class _StatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5, height: 1.2),
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: color,
-              letterSpacing: -0.5,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                color: color,
+                letterSpacing: -0.5,
+              ),
             ),
           ),
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, height: 1.2),
           ),
         ],
       ),

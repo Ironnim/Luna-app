@@ -98,6 +98,14 @@ class _TestsScreenState extends State<TestsScreen> {
     };
   }
 
+  Color _tagInk(LhTag tag, Brightness b) {
+    return switch (tag) {
+      LhTag.peak => LunaChartColors.ovulationInk(b),
+      LhTag.high => LunaChartColors.periodInk(b),
+      LhTag.low => LunaChartColors.lowInk(b),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -161,7 +169,7 @@ class _TestsScreenState extends State<TestsScreen> {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: palette.primary,
+                                      color: palette.primaryInk,
                                     ),
                                   ),
                                 ),
@@ -203,8 +211,9 @@ class _TestsScreenState extends State<TestsScreen> {
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
                           backgroundColor: palette.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          foregroundColor: palette.onPrimary,
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: _busy ? null : () => _captureOrPick(ImageSource.camera),
@@ -219,9 +228,10 @@ class _TestsScreenState extends State<TestsScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: palette.primary,
-                          side: BorderSide(color: palette.primary.withValues(alpha: 0.6)),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          foregroundColor: palette.primaryInk,
+                          side: BorderSide(color: palette.primaryInk.withValues(alpha: 0.6)),
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: _busy ? null : () => _captureOrPick(ImageSource.gallery),
@@ -236,8 +246,9 @@ class _TestsScreenState extends State<TestsScreen> {
                 ),
                 const SizedBox(height: 6),
                 TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _busy ? null : _openManualLog,
-                  icon: Icon(Icons.tune_rounded, size: 16, color: palette.textSecondary),
+                  icon: Icon(Icons.tune_rounded, size: 17, color: palette.textSecondary),
                   label: Text(
                     l10n.manualTcEntry,
                     style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
@@ -285,19 +296,20 @@ class _TestsScreenState extends State<TestsScreen> {
           else
             ...tests.map((test) {
               final tagCol = _tagColor(test.tag);
+              final tagInk = _tagInk(test.tag, palette.brightness);
               final cd = widget.state.prediction.cycleDayFor(test.date);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: LunaCard(
                   palette: palette,
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
                               color: tagCol.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(999),
@@ -305,7 +317,7 @@ class _TestsScreenState extends State<TestsScreen> {
                             child: Text(
                               test.tag.label.toUpperCase(),
                               style: TextStyle(
-                                color: tagCol,
+                                color: tagInk,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -321,9 +333,11 @@ class _TestsScreenState extends State<TestsScreen> {
                             ),
                           ),
                           IconButton(
-                            constraints: const BoxConstraints(),
-                            padding: const EdgeInsets.all(4),
-                            icon: Icon(Icons.delete_outline_rounded, size: 18, color: palette.textSecondary),
+                            tooltip: 'Delete',
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            icon: Icon(Icons.delete_outline_rounded, size: 20, color: palette.textSecondary),
                             onPressed: () => widget.state.deleteLhTest(test),
                           ),
                         ],
@@ -493,11 +507,17 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.state.palette;
+    final b = palette.brightness;
     final tag = StripAnalyzer.classifyRatio(_ratio);
     final tagCol = switch (tag) {
       LhTag.peak => LunaChartColors.ovulationLh,
       LhTag.high => LunaChartColors.periodEstrogen,
       LhTag.low => LunaChartColors.lhLow,
+    };
+    final tagInk = switch (tag) {
+      LhTag.peak => LunaChartColors.ovulationInk(b),
+      LhTag.high => LunaChartColors.periodInk(b),
+      LhTag.low => LunaChartColors.lowInk(b),
     };
 
     return Padding(
@@ -531,7 +551,7 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
                   ),
                   child: Text(
                     '${tag.label} · ${_ratio.toStringAsFixed(2)}',
-                    style: TextStyle(color: tagCol, fontWeight: FontWeight.w800, fontSize: 13),
+                    style: TextStyle(color: tagInk, fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                 ),
               ],
@@ -572,14 +592,22 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
                   Flexible(
                     child: Text(
                       'C line marker (${(_cPos * 100).round()}%)',
-                      style: const TextStyle(fontSize: 11.5, color: LunaChartColors.periodEstrogen, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: LunaChartColors.periodInk(b),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   Flexible(
                     child: Text(
                       'T line marker (${(_tPos * 100).round()}%)',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 11.5, color: LunaChartColors.ovulationLh, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: LunaChartColors.ovulationInk(b),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -608,7 +636,7 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
                 Text('Fine-tune T/C Ratio', style: Theme.of(context).textTheme.titleSmall),
                 Text(
                   _ratio.toStringAsFixed(2),
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: tagCol),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: tagInk),
                 ),
               ],
             ),
@@ -644,7 +672,7 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: palette.onPrimary,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 onPressed: _saving ? null : _save,

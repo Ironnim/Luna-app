@@ -140,7 +140,7 @@ class _CycleHistoryPainter extends CustomPainter {
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
             color: c.isIrregular
-                ? LunaChartColors.irregular
+                ? LunaChartColors.irregularInk(palette.brightness)
                 : palette.textPrimary,
           ),
         ),

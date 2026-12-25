@@ -159,14 +159,28 @@ class _BbtLhPainter extends CustomPainter {
         canvas,
         lhVal.toStringAsFixed(1),
         Offset(leftPad + chartW + 5, y - 6),
-        LunaChartColors.ovulationLh,
+        LunaChartColors.ovulationInk(palette.brightness),
         9.5,
       );
     }
 
     // Axis titles.
-    _drawText(canvas, 'BBT (${tempUnit.symbol})', Offset(0, 2), LunaChartColors.periodEstrogen, 9.5, bold: true);
-    _drawText(canvas, 'T/C', Offset(leftPad + chartW + 4, 2), LunaChartColors.ovulationLh, 9.5, bold: true);
+    _drawText(
+      canvas,
+      'BBT (${tempUnit.symbol})',
+      const Offset(0, 2),
+      LunaChartColors.periodInk(palette.brightness),
+      9.5,
+      bold: true,
+    );
+    _drawText(
+      canvas,
+      'T/C',
+      Offset(leftPad + chartW + 4, 2),
+      LunaChartColors.ovulationInk(palette.brightness),
+      9.5,
+      bold: true,
+    );
 
     // Draw LH bars first so BBT line sits crisply on top.
     final barW = math.max(5.0, (chartW / cycleLength) * 0.56);
@@ -208,7 +222,7 @@ class _BbtLhPainter extends CustomPainter {
         canvas,
         'Coverline ${tempUnit.displayTemp(coverlineCelsius!, decimals: 2)}',
         Offset(leftPad + 4, math.max(topPad + 2, cy - 14)),
-        LunaChartColors.progesterone,
+        LunaChartColors.progesteroneInk(palette.brightness),
         9.5,
         bold: true,
       );

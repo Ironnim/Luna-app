@@ -80,7 +80,7 @@ class ModeSwitcherPill extends StatelessWidget {
                     child: Icon(
                       _iconForMode(mode),
                       size: 20,
-                      color: isSelected ? Colors.white : palette.primary,
+                      color: isSelected ? palette.onPrimary : palette.primaryInk,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -93,7 +93,7 @@ class ModeSwitcherPill extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: isSelected ? palette.primary : palette.textPrimary,
+                            color: isSelected ? palette.primaryInk : palette.textPrimary,
                             height: 1.25,
                           ),
                         ),
@@ -112,7 +112,7 @@ class ModeSwitcherPill extends StatelessWidget {
                   if (isSelected)
                     Icon(
                       Icons.check_circle_rounded,
-                      color: palette.primary,
+                      color: palette.primaryInk,
                       size: 24,
                     )
                   else
@@ -150,6 +150,7 @@ class ModePickerButton extends StatelessWidget {
     return SquishTap(
       pressedScale: 0.96,
       selectionHaptic: true,
+      semanticLabel: '${localizedModeTitle(l10n, selected)}, ${l10n.switchMode}',
       onTap: () => showModePickerSheet(
         context,
         palette: palette,
@@ -159,7 +160,7 @@ class ModePickerButton extends StatelessWidget {
       child: FrostedGlassContainer(
         palette: palette,
         borderRadius: BorderRadius.circular(24),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         blurSigma: 14,
         opacity: palette.brightness == Brightness.dark ? 0.68 : 0.78,
         borderColor: palette.primary.withValues(alpha: 0.25),
@@ -173,13 +174,13 @@ class ModePickerButton extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: palette.primarySoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(_iconForMode(selected), color: palette.primary, size: 19),
+              child: Icon(_iconForMode(selected), color: palette.primaryInk, size: 19),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -198,32 +199,40 @@ class ModePickerButton extends StatelessWidget {
                   const SizedBox(height: 1),
                   Text(
                     localizedModeDesc(l10n, selected),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5, height: 1.3),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: palette.primarySoft.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.switchMode,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: palette.primary,
-                    ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 100),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: palette.primarySoft.withValues(alpha: 0.90),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.switchMode,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: palette.primaryInk,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: palette.primaryInk),
+                    ],
                   ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: palette.primary),
-                ],
+                ),
               ),
             ),
           ],
