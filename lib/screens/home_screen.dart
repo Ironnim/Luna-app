@@ -68,10 +68,13 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          ModeSwitcherPill(
-            palette: palette,
-            selected: mode,
-            onChanged: state.setMode,
+          LunaPopIn(
+            delayMs: 40,
+            child: ModePickerButton(
+              palette: palette,
+              selected: mode,
+              onChanged: state.setMode,
+            ),
           ),
           const SizedBox(height: 18),
           LunaFadeSlideSwitcher(
@@ -81,32 +84,41 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: mode == AppMode.pregnancy
                   ? [
-                      _PregnancyHeroCard(palette: palette, status: preg),
+                      LunaPopIn(delayMs: 80, child: _PregnancyHeroCard(palette: palette, status: preg)),
                       const SizedBox(height: 16),
-                      _PregnancyInsightCard(palette: palette, status: preg),
+                      LunaPopIn(delayMs: 140, child: _PregnancyInsightCard(palette: palette, status: preg)),
                     ]
                   : [
-                      _WeekStripCard(
-                        palette: palette,
-                        prediction: pred,
-                        selectedDate: activeDate,
-                        today: today,
-                        onSelect: state.selectDate,
+                      LunaPopIn(
+                        delayMs: 70,
+                        child: _WeekStripCard(
+                          palette: palette,
+                          prediction: pred,
+                          selectedDate: activeDate,
+                          today: today,
+                          onSelect: state.selectDate,
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      HormoneCurveCard(
-                        palette: palette,
-                        prediction: pred,
-                        activeDate: activeDate,
-                        mode: mode,
+                      LunaPopIn(
+                        delayMs: 120,
+                        child: HormoneCurveCard(
+                          palette: palette,
+                          prediction: pred,
+                          activeDate: activeDate,
+                          mode: mode,
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      _DynamicInsightCard(
-                        palette: palette,
-                        prediction: pred,
-                        activeDate: activeDate,
-                        mode: mode,
-                        latestLh: state.lhTests.isNotEmpty ? state.lhTests.first : null,
+                      LunaPopIn(
+                        delayMs: 170,
+                        child: _DynamicInsightCard(
+                          palette: palette,
+                          prediction: pred,
+                          activeDate: activeDate,
+                          mode: mode,
+                          latestLh: state.lhTests.isNotEmpty ? state.lhTests.first : null,
+                        ),
                       ),
                     ],
             ),
@@ -120,7 +132,7 @@ class HomeScreen extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.85,
+            childAspectRatio: 1.70,
             children: mode == AppMode.pregnancy
                 ? [
                     _QuickActionTile(

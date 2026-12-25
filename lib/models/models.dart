@@ -64,6 +64,28 @@ enum AppMode {
     }
   }
 
+  String get displayTitle {
+    switch (this) {
+      case AppMode.trackCycle:
+        return 'Track Cycle';
+      case AppMode.ttc:
+        return 'Trying to Conceive (TTC)';
+      case AppMode.pregnancy:
+        return 'Pregnancy';
+    }
+  }
+
+  String get description {
+    switch (this) {
+      case AppMode.trackCycle:
+        return 'Period countdown, cycle trends & daily logs';
+      case AppMode.ttc:
+        return 'LH strip scanner, BBT shift & peak fertility';
+      case AppMode.pregnancy:
+        return 'Weekly growth, trimesters & due-date tracker';
+    }
+  }
+
   static AppMode fromString(String? raw) {
     return AppMode.values.firstWhere(
       (e) => e.name == raw,

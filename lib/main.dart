@@ -125,9 +125,12 @@ class _LunaShellState extends State<_LunaShell> {
     return Scaffold(
       extendBody: true,
       backgroundColor: palette.background,
-      body: LunaFadeSlideSwitcher(
-        duration: const Duration(milliseconds: 300),
-        child: activeScreen,
+      body: LunaAmbientBackground(
+        palette: palette,
+        child: LunaFadeSlideSwitcher(
+          duration: const Duration(milliseconds: 340),
+          child: activeScreen,
+        ),
       ),
       bottomNavigationBar: FrostedBottomNav(
         palette: palette,

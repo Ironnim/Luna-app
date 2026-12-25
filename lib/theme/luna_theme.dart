@@ -346,7 +346,7 @@ class LunaCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(20),
     this.color,
     this.borderColor,
-    this.radius = 26,
+    this.radius = 30,
     this.onTap,
   });
 
@@ -360,22 +360,35 @@ class LunaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = palette.brightness == Brightness.dark;
+    final defaultFill = isDark
+        ? palette.surface.withValues(alpha: 0.90)
+        : palette.surface.withValues(alpha: 0.92);
+    final defaultBorder = isDark
+        ? Colors.white.withValues(alpha: 0.10)
+        : Colors.white.withValues(alpha: 0.95);
+
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? palette.surface,
+        color: color ?? defaultFill,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: borderColor ?? palette.border.withValues(alpha: 0.55),
-          width: 1,
+          color: borderColor ?? defaultBorder,
+          width: 1.3,
         ),
         boxShadow: [
           BoxShadow(
+            color: palette.primary.withValues(alpha: isDark ? 0.10 : 0.08),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
             color: palette.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -386,7 +399,7 @@ class LunaCard extends StatelessWidget {
     );
     if (onTap == null) return card;
     return SquishTap(
-      pressedScale: 0.96,
+      pressedScale: 0.95,
       onTap: onTap,
       child: card,
     );

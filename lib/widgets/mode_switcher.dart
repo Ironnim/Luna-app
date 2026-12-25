@@ -3,6 +3,14 @@ import '../models/models.dart';
 import '../theme/luna_theme.dart';
 import 'luna_motion.dart';
 
+IconData _iconForMode(AppMode mode) => switch (mode) {
+      AppMode.trackCycle => Icons.water_drop_rounded,
+      AppMode.ttc => Icons.favorite_rounded,
+      AppMode.pregnancy => Icons.child_friendly_rounded,
+    };
+
+/// Vertical (top-to-bottom) full-width mode selector cards.
+/// Always displays complete titles and plain-English descriptions with no truncation.
 class ModeSwitcherPill extends StatelessWidget {
   const ModeSwitcherPill({
     super.key,
@@ -17,88 +25,266 @@ class ModeSwitcherPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FrostedGlassContainer(
-      palette: palette,
-      borderRadius: BorderRadius.circular(999),
-      padding: const EdgeInsets.all(5),
-      blurSigma: 14,
-      opacity: palette.brightness == Brightness.dark ? 0.65 : 0.72,
-      borderColor: palette.border.withValues(alpha: 0.65),
-      shadows: [
-        BoxShadow(
-          color: palette.cardShadow.withValues(alpha: 0.14),
-          blurRadius: 14,
-          offset: const Offset(0, 4),
-        ),
-      ],
-      child: Row(
-        children: AppMode.values.map((mode) {
-          final isSelected = mode == selected;
-          final icon = switch (mode) {
-            AppMode.trackCycle => Icons.water_drop_rounded,
-            AppMode.ttc => Icons.favorite_rounded,
-            AppMode.pregnancy => Icons.child_friendly_rounded,
-          };
-          return Expanded(
-            child: SquishTap(
-              pressedScale: 0.93,
-              selectionHaptic: true,
-              onTap: () => onChanged(mode),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutBack,
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-                decoration: BoxDecoration(
-                  color: isSelected ? palette.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: palette.primary.withValues(alpha: 0.16),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: List.generate(AppMode.values.length, (i) {
+        final mode = AppMode.values[i];
+        final isSelected = mode == selected;
+        return Padding(
+          padding: EdgeInsets.only(bottom: i == AppMode.values.length - 1 ? 0 : 10),
+          child: SquishTap(
+            pressedScale: 0.96,
+            selectionHaptic: true,
+            onTap: () => onChanged(mode),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? palette.primarySoft.withValues(alpha: 0.78)
+                    : palette.surfaceAlt.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isSelected ? palette.primary : palette.border,
+                  width: isSelected ? 1.8 : 1,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AnimatedScale(
-                      scale: isSelected ? 1.12 : 1.0,
-                      duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOutBack,
-                      child: Icon(
-                        icon,
-                        size: 14,
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: palette.primary.withValues(alpha: 0.14),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: isSelected ? palette.primary : palette.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
                         color: isSelected
                             ? palette.primary
-                            : palette.textSecondary,
+                            : palette.border.withValues(alpha: 0.8),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        mode.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight:
-                              isSelected ? FontWeight.w800 : FontWeight.w500,
-                          color: isSelected
-                              ? palette.primary
-                              : palette.textSecondary,
+                    child: Icon(
+                      _iconForMode(mode),
+                      size: 20,
+                      color: isSelected ? Colors.white : palette.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          mode.displayTitle,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? palette.primary : palette.textPrimary,
+                            height: 1.2,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 3),
+                        Text(
+                          mode.description,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontSize: 12.5,
+                                height: 1.3,
+                              ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (isSelected)
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: palette.primary,
+                      size: 24,
+                    )
+                  else
+                    Icon(
+                      Icons.circle_outlined,
+                      color: palette.border,
+                      size: 24,
+                    ),
+                ],
               ),
             ),
-          );
-        }).toList(),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// Compact frosted trigger pill for the Home screen header.
+/// Shows the full active mode name without clipping and opens the
+/// top-to-bottom mode picker bottom sheet on tap.
+class ModePickerButton extends StatelessWidget {
+  const ModePickerButton({
+    super.key,
+    required this.palette,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final LunaPalette palette;
+  final AppMode selected;
+  final ValueChanged<AppMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SquishTap(
+      pressedScale: 0.96,
+      selectionHaptic: true,
+      onTap: () => showModePickerSheet(
+        context,
+        palette: palette,
+        selected: selected,
+        onChanged: onChanged,
+      ),
+      child: FrostedGlassContainer(
+        palette: palette,
+        borderRadius: BorderRadius.circular(24),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        blurSigma: 14,
+        opacity: palette.brightness == Brightness.dark ? 0.68 : 0.78,
+        borderColor: palette.primary.withValues(alpha: 0.25),
+        shadows: [
+          BoxShadow(
+            color: palette.cardShadow.withValues(alpha: 0.16),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: palette.primarySoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(_iconForMode(selected), color: palette.primary, size: 19),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    selected.displayTitle,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: palette.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    selected.description,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: palette.primarySoft.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Switch',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: palette.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: palette.primary),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+Future<void> showModePickerSheet(
+  BuildContext context, {
+  required LunaPalette palette,
+  required AppMode selected,
+  required ValueChanged<AppMode> onChanged,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 380),
+      reverseDuration: Duration(milliseconds: 220),
+      curve: Curves.easeOutBack,
+      reverseCurve: Curves.easeInCubic,
+    ),
+    backgroundColor: palette.surface,
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: palette.border,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Choose your focus',
+            style: Theme.of(ctx).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Your dashboard, charts, and tips adapt instantly.',
+            style: Theme.of(ctx).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 16),
+          ModeSwitcherPill(
+            palette: palette,
+            selected: selected,
+            onChanged: (mode) {
+              Navigator.of(ctx).pop();
+              onChanged(mode);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }

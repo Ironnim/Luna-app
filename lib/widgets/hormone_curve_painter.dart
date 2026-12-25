@@ -139,23 +139,25 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
           SizedBox(
             height: 204,
             width: double.infinity,
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_drawAnim, _pulseCtrl]),
-              builder: (context, _) {
-                return CustomPaint(
-                  painter: _HormoneCurvePainter(
-                    palette: palette,
-                    cycleLength: cycleLen,
-                    periodLength: prediction.predictedPeriodLength,
-                    ovulationDay: ovDay,
-                    currentDay: cd,
-                    displayDay: rawCd,
-                    isTtcMode: mode == AppMode.ttc,
-                    drawProgress: _drawAnim.value,
-                    pulseValue: _pulseCtrl.value,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_drawAnim, _pulseCtrl]),
+                builder: (context, _) {
+                  return CustomPaint(
+                    painter: _HormoneCurvePainter(
+                      palette: palette,
+                      cycleLength: cycleLen,
+                      periodLength: prediction.predictedPeriodLength,
+                      ovulationDay: ovDay,
+                      currentDay: cd,
+                      displayDay: rawCd,
+                      isTtcMode: mode == AppMode.ttc,
+                      drawProgress: _drawAnim.value,
+                      pulseValue: _pulseCtrl.value,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 12),

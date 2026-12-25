@@ -292,7 +292,7 @@ class SettingsScreen extends StatelessWidget {
                 Text('Cycle Defaults', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 _SettingCounter(
-                  label: 'Baseline cycle length',
+                  label: 'Cycle length',
                   value: '${p.defaultCycleLength} days',
                   onDec: () => state.updateProfile(
                     p.copyWith(defaultCycleLength: (p.defaultCycleLength - 1).clamp(21, 45)),
@@ -304,7 +304,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingCounter(
-                  label: 'Baseline period length',
+                  label: 'Period length',
                   value: '${p.defaultPeriodLength} days',
                   onDec: () => state.updateProfile(
                     p.copyWith(defaultPeriodLength: (p.defaultPeriodLength - 1).clamp(2, 10)),
@@ -316,7 +316,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingCounter(
-                  label: 'Baseline luteal phase',
+                  label: 'Luteal phase',
                   value: '${p.defaultLutealLength} days',
                   onDec: () => state.updateProfile(
                     p.copyWith(defaultLutealLength: (p.defaultLutealLength - 1).clamp(10, 17)),
@@ -469,17 +469,47 @@ class _SettingCounter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
-          IconButton(onPressed: onDec, icon: const Icon(Icons.remove_circle_outline_rounded, size: 20)),
-          SizedBox(
-            width: 62,
-            child: Text(value, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          SquishTap(
+            pressedScale: 0.80,
+            selectionHaptic: true,
+            onTap: onDec,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.remove_rounded, size: 18, color: cs.primary),
+            ),
           ),
-          IconButton(onPressed: onInc, icon: const Icon(Icons.add_circle_outline_rounded, size: 20)),
+          SizedBox(
+            width: 72,
+            child: LunaBumpValue(
+              value: value,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+            ),
+          ),
+          SquishTap(
+            pressedScale: 0.80,
+            selectionHaptic: true,
+            onTap: onInc,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.add_rounded, size: 18, color: cs.primary),
+            ),
+          ),
         ],
       ),
     );

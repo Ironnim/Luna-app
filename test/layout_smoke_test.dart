@@ -116,13 +116,13 @@ void main() {
     for (final mode in AppMode.values) {
       final state = await makeState(mode: mode);
       await tester.pumpWidget(wrap(state, HomeScreen(state: state, onOpenTab: (_) {})));
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 900));
       expect(tester.takeException(), isNull, reason: 'Home overflow in $mode');
     }
 
     final darkState = await makeState(theme: LunaThemeId.midnightPlum);
     await tester.pumpWidget(wrap(darkState, OnboardingScreen(state: darkState)));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 900));
     expect(tester.takeException(), isNull, reason: 'Onboarding overflow');
 
     await tester.pumpWidget(wrap(darkState, CalendarScreen(state: darkState)));
@@ -145,5 +145,58 @@ void main() {
     await tester.pumpWidget(wrap(lockState, LunaLockScreen(state: lockState)));
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull, reason: 'LockScreen overflow');
+  });
+
+  testWidgets('onboarding slides through steps with top-to-bottom mode cards', (tester) async {
+    tester.view.physicalSize = const Size(360, 820);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> settleFrames() async {
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final state = await makeState();
+    await tester.pumpWidget(wrap(state, OnboardingScreen(state: state)));
+    await settleFrames();
+
+    // Slide 1: Welcome
+    expect(find.text('Meet Luna'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Slide 1 overflow');
+    await tester.tap(find.text("Let's begin"));
+    await settleFrames();
+
+    // Slide 2: Name
+    expect(find.text('Name or nickname'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Slide 2 overflow');
+    await tester.enterText(find.byType(TextField), 'Maya');
+    await settleFrames();
+    expect(find.textContaining('Maya'), findsWidgets);
+    await tester.tap(find.text('Continue'));
+    await settleFrames();
+
+    // Slide 3: Focus (top-to-bottom vertical mode cards)
+    final track = tester.getTopLeft(find.text('Track Cycle'));
+    final ttc = tester.getTopLeft(find.text('Trying to Conceive (TTC)'));
+    final preg = tester.getTopLeft(find.text('Pregnancy'));
+    expect(track.dy, lessThan(ttc.dy));
+    expect(ttc.dy, lessThan(preg.dy));
+    expect(tester.takeException(), isNull, reason: 'Slide 3 overflow');
+    await tester.tap(find.text('Continue'));
+    await settleFrames();
+
+    // Slide 4: Date bubble
+    expect(find.text('Tap to change date'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Slide 4 overflow');
+    await tester.tap(find.text('Continue'));
+    await settleFrames();
+
+    // Slide 5: Rhythm
+    expect(find.text('Cycle length'), findsOneWidget);
+    expect(find.text('Start tracking'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Slide 5 overflow');
   });
 }
