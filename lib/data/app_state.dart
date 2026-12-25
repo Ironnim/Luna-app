@@ -29,6 +29,9 @@ class AppState extends ChangeNotifier {
   List<DailyLog> _dailyLogs = [];
   Map<String, DailyLog> _logMap = {};
   List<LhTest> _lhTests = [];
+  List<CycleReflection> _reflections = [];
+  Map<String, CycleReflection> _reflectionMap = {};
+  LunaReminderStrings? _reminderStrings;
   DateTime _selectedDate = todayDate();
   late CyclePrediction _prediction;
   late PregnancyStatus _pregnancy;
@@ -37,9 +40,11 @@ class AppState extends ChangeNotifier {
   bool get locked => _locked;
   UserProfile get profile => _profile;
   LunaPalette get palette => LunaPalette.fromId(_profile.themeId);
+  bool get isNightMode => _profile.themeId == LunaThemeId.midnightPlum;
   List<PeriodDay> get periodDays => _periodDays;
   List<DailyLog> get dailyLogs => _dailyLogs;
   List<LhTest> get lhTests => _lhTests;
+  List<CycleReflection> get reflections => _reflections;
   DateTime get selectedDate => _selectedDate;
   CyclePrediction get prediction => _prediction;
   PregnancyStatus get pregnancy => _pregnancy;
@@ -51,15 +56,21 @@ class AppState extends ChangeNotifier {
     _periodDays = await _db.loadPeriodDays();
     _dailyLogs = await _db.loadDailyLogs();
     _lhTests = await _db.loadLhTests();
+    _reflections = await _db.loadCycleReflections();
     _rebuildIndexesAndPredictions();
     _locked = _profile.hasPin || _profile.biometricEnabled;
     _loaded = true;
     notifyListeners();
   }
 
+  void setReminderStrings(LunaReminderStrings strings) {
+    _reminderStrings = strings;
+  }
+
   void _rebuildIndexesAndPredictions() {
     _periodMap = {for (final p in _periodDays) toIsoDate(p.date): p};
     _logMap = {for (final l in _dailyLogs) toIsoDate(l.date): l};
+    _reflectionMap = {for (final r in _reflections) toIsoDate(r.cycleStart): r};
     _prediction = CycleEngine.predict(
       profile: _profile,
       periodDays: _periodDays,
@@ -73,6 +84,17 @@ class AppState extends ChangeNotifier {
 
   DailyLog logFor(DateTime date) =>
       _logMap[toIsoDate(date)] ?? DailyLog(date: dateOnly(date));
+
+  CycleReflection? reflectionFor(DateTime cycleStart) =>
+      _reflectionMap[toIsoDate(cycleStart)];
+
+  SmartPeriodStatus smartPeriodStatus([DateTime? date]) {
+    return CycleEngine.periodActionState(
+      selectedDate: date ?? _selectedDate,
+      periodDays: _periodDays,
+      usualPeriodDays: _prediction.predictedPeriodLength,
+    );
+  }
 
   List<LhTest> lhTestsFor(DateTime date) {
     final key = toIsoDate(date);
@@ -93,6 +115,18 @@ class AppState extends ChangeNotifier {
 
   void unlock() {
     _locked = false;
+    notifyListeners();
+  }
+
+  Future<void> _syncAndReschedule() async {
+    _periodDays = await _db.loadPeriodDays();
+    _dailyLogs = await _db.loadDailyLogs();
+    _rebuildIndexesAndPredictions();
+    await _notifications.rescheduleReminders(
+      profile: _profile,
+      prediction: _prediction,
+      strings: _reminderStrings,
+    );
     notifyListeners();
   }
 
@@ -119,15 +153,17 @@ class AppState extends ChangeNotifier {
     // Seed the user's most recent logged period span if no period days exist yet.
     if (_periodDays.isEmpty && mode != AppMode.pregnancy) {
       final today = todayDate();
+      final batch = <PeriodDay>[];
       for (var i = 0; i < periodLength.clamp(2, 10); i++) {
         final d = addDays(start, i);
         if (!d.isAfter(today)) {
           final flow = (i == 0 || i == 1)
               ? FlowLevel.medium
               : (i == periodLength - 1 ? FlowLevel.light : FlowLevel.heavy);
-          await _db.upsertPeriodDay(PeriodDay(date: d, flow: flow));
+          batch.add(PeriodDay(date: d, flow: flow));
         }
       }
+      await _db.upsertPeriodDays(batch);
       _periodDays = await _db.loadPeriodDays();
     }
 
@@ -135,6 +171,7 @@ class AppState extends ChangeNotifier {
     await _notifications.rescheduleReminders(
       profile: _profile,
       prediction: _prediction,
+      strings: _reminderStrings,
     );
     notifyListeners();
   }
@@ -150,6 +187,7 @@ class AppState extends ChangeNotifier {
       await _notifications.rescheduleReminders(
         profile: _profile,
         prediction: _prediction,
+        strings: _reminderStrings,
       );
     }
     notifyListeners();
@@ -162,7 +200,43 @@ class AppState extends ChangeNotifier {
 
   Future<void> setTheme(LunaThemeId themeId) async {
     HapticFeedback.selectionClick();
-    await updateProfile(_profile.copyWith(themeId: themeId));
+    final nextPrevLight = themeId == LunaThemeId.midnightPlum
+        ? _profile.previousLightThemeId
+        : themeId;
+    await updateProfile(
+      _profile.copyWith(
+        themeId: themeId,
+        previousLightThemeId: nextPrevLight,
+      ),
+    );
+  }
+
+  Future<void> toggleNightMode() async {
+    HapticFeedback.lightImpact();
+    if (_profile.themeId == LunaThemeId.midnightPlum) {
+      final restore = _profile.previousLightThemeId == LunaThemeId.midnightPlum
+          ? LunaThemeId.pinkCoral
+          : _profile.previousLightThemeId;
+      await updateProfile(_profile.copyWith(themeId: restore));
+    } else {
+      await updateProfile(
+        _profile.copyWith(
+          previousLightThemeId: _profile.themeId,
+          themeId: LunaThemeId.midnightPlum,
+        ),
+      );
+    }
+  }
+
+  Future<void> setLanguage(String code, {LunaReminderStrings? reminderStrings}) async {
+    HapticFeedback.selectionClick();
+    if (reminderStrings != null) {
+      _reminderStrings = reminderStrings;
+    }
+    await updateProfile(
+      _profile.copyWith(languageCode: code),
+      reschedule: true,
+    );
   }
 
   Future<void> toggleTempUnit() async {
@@ -171,6 +245,61 @@ class AppState extends ChangeNotifier {
         ? TempUnit.fahrenheit
         : TempUnit.celsius;
     await updateProfile(_profile.copyWith(tempUnit: next));
+  }
+
+  /// State 1 action: logs Day 1 at [date] and auto-marks `usualPeriodDays`
+  /// consecutive days (preserving any symptoms/moods/notes/BBT on those dates).
+  Future<void> startNewPeriod(
+    DateTime date, {
+    FlowLevel flow = FlowLevel.medium,
+  }) async {
+    HapticFeedback.mediumImpact();
+    final start = dateOnly(date);
+    final usual = _prediction.predictedPeriodLength.clamp(2, 10);
+    final daysToMark = <PeriodDay>[];
+    for (var i = 0; i < usual; i++) {
+      final d = addDays(start, i);
+      final dayFlow = i == 0
+          ? flow
+          : (i == usual - 1 ? FlowLevel.light : flow);
+      daysToMark.add(PeriodDay(date: d, flow: dayFlow));
+      final existing = logFor(d);
+      await _db.upsertDailyLog(existing.copyWith(flow: dayFlow));
+    }
+    await _db.upsertPeriodDays(daysToMark);
+    await _syncAndReschedule();
+  }
+
+  /// State 2 action: unmarks [date] and clears all remaining consecutive
+  /// auto-filled future period days for this cycle (preserving non-flow logs).
+  Future<void> endPeriodFrom(DateTime date) async {
+    HapticFeedback.lightImpact();
+    final start = dateOnly(date);
+    final toRemove = <DateTime>[];
+    var cursor = start;
+    while (_periodMap.containsKey(toIsoDate(cursor))) {
+      toRemove.add(cursor);
+      final existing = _logMap[toIsoDate(cursor)];
+      if (existing != null && existing.flow != null) {
+        await _db.upsertDailyLog(existing.copyWith(clearFlow: true));
+      }
+      cursor = addDays(cursor, 1);
+    }
+    await _db.deletePeriodDays(toRemove);
+    await _syncAndReschedule();
+  }
+
+  /// State 3 action: adds strictly 1 extra day at [date] (never a 5-day block).
+  Future<void> extendPeriodOneDay(
+    DateTime date, {
+    FlowLevel flow = FlowLevel.light,
+  }) async {
+    HapticFeedback.lightImpact();
+    final d = dateOnly(date);
+    await _db.upsertPeriodDay(PeriodDay(date: d, flow: flow));
+    final existing = logFor(d);
+    await _db.upsertDailyLog(existing.copyWith(flow: flow));
+    await _syncAndReschedule();
   }
 
   Future<void> togglePeriodDay(DateTime date, {FlowLevel flow = FlowLevel.medium}) async {
@@ -187,14 +316,7 @@ class AppState extends ChangeNotifier {
       final existingLog = logFor(date);
       await _db.upsertDailyLog(existingLog.copyWith(flow: flow));
     }
-    _periodDays = await _db.loadPeriodDays();
-    _dailyLogs = await _db.loadDailyLogs();
-    _rebuildIndexesAndPredictions();
-    await _notifications.rescheduleReminders(
-      profile: _profile,
-      prediction: _prediction,
-    );
-    notifyListeners();
+    await _syncAndReschedule();
   }
 
   Future<void> saveDailyLog(DailyLog log) async {
@@ -219,14 +341,7 @@ class AppState extends ChangeNotifier {
       await _db.deletePeriodDay(cleanDate);
     }
 
-    _dailyLogs = await _db.loadDailyLogs();
-    _periodDays = await _db.loadPeriodDays();
-    _rebuildIndexesAndPredictions();
-    await _notifications.rescheduleReminders(
-      profile: _profile,
-      prediction: _prediction,
-    );
-    notifyListeners();
+    await _syncAndReschedule();
   }
 
   Future<void> addLhTest(LhTest test) async {
@@ -237,6 +352,7 @@ class AppState extends ChangeNotifier {
     await _notifications.rescheduleReminders(
       profile: _profile,
       prediction: _prediction,
+      strings: _reminderStrings,
     );
     notifyListeners();
   }
@@ -248,6 +364,7 @@ class AppState extends ChangeNotifier {
     await _notifications.rescheduleReminders(
       profile: _profile,
       prediction: _prediction,
+      strings: _reminderStrings,
     );
     notifyListeners();
   }
@@ -263,6 +380,41 @@ class AppState extends ChangeNotifier {
     }
     _lhTests = await _db.loadLhTests();
     _rebuildIndexesAndPredictions();
+    notifyListeners();
+  }
+
+  Future<void> startProductTimer(
+    int hours, {
+    required String title,
+    required String body,
+  }) async {
+    HapticFeedback.lightImpact();
+    final end = DateTime.now().add(Duration(hours: hours));
+    await _notifications.requestPermissions();
+    await _notifications.scheduleProductTimer(
+      triggerAt: end,
+      title: title,
+      body: body,
+    );
+    await updateProfile(
+      _profile.copyWith(
+        productTimerEndIso: end.toIso8601String(),
+        productTimerHours: hours,
+      ),
+    );
+  }
+
+  Future<void> cancelProductTimer() async {
+    HapticFeedback.selectionClick();
+    await _notifications.cancelProductTimer();
+    await updateProfile(_profile.copyWith(clearProductTimer: true));
+  }
+
+  Future<void> saveCycleReflection(CycleReflection reflection) async {
+    HapticFeedback.selectionClick();
+    await _db.upsertCycleReflection(reflection);
+    _reflections = await _db.loadCycleReflections();
+    _reflectionMap = {for (final r in _reflections) toIsoDate(r.cycleStart): r};
     notifyListeners();
   }
 

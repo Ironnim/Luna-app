@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/luna_theme.dart';
 
 /// Shared Apple-style bouncy overscroll physics used across Luna.
@@ -479,18 +480,18 @@ class FrostedBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  static const _items = [
-    (Icons.home_outlined, Icons.home_rounded, 'Home'),
-    (Icons.calendar_month_outlined, Icons.calendar_month_rounded, 'Calendar'),
-    (Icons.show_chart_rounded, Icons.ssid_chart_rounded, 'Charts'),
-    (Icons.biotech_outlined, Icons.biotech_rounded, 'Tests'),
-    (Icons.settings_outlined, Icons.settings_rounded, 'Settings'),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final items = [
+      (Icons.home_outlined, Icons.home_rounded, l10n.navHome),
+      (Icons.calendar_month_outlined, Icons.calendar_month_rounded, l10n.navCalendar),
+      (Icons.show_chart_rounded, Icons.ssid_chart_rounded, l10n.navCharts),
+      (Icons.biotech_outlined, Icons.biotech_rounded, l10n.navTests),
+      (Icons.settings_outlined, Icons.settings_rounded, l10n.navSettings),
+    ];
     final bottomPad = MediaQuery.of(context).padding.bottom;
-    final alignX = -1.0 + (2.0 * currentIndex) / (_items.length - 1);
+    final alignX = -1.0 + (2.0 * currentIndex) / (items.length - 1);
 
     return RepaintBoundary(
       child: Padding(
@@ -515,16 +516,15 @@ class FrostedBottomNav extends StatelessWidget {
             ),
           ],
           child: SizedBox(
-            height: 58,
+            height: 60,
             child: Stack(
               children: [
-                // Springy gliding active bubble pill behind the selected tab
                 AnimatedAlign(
                   alignment: Alignment(alignX, 0),
                   duration: const Duration(milliseconds: 380),
                   curve: Curves.easeOutBack,
                   child: FractionallySizedBox(
-                    widthFactor: 1 / _items.length,
+                    widthFactor: 1 / items.length,
                     heightFactor: 1.0,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -552,44 +552,49 @@ class FrostedBottomNav extends StatelessWidget {
                   ),
                 ),
                 Row(
-                  children: List.generate(_items.length, (i) {
-                    final item = _items[i];
+                  children: List.generate(items.length, (i) {
+                    final item = items[i];
                     final selected = i == currentIndex;
                     return Expanded(
                       child: SquishTap(
                         pressedScale: 0.86,
                         selectionHaptic: true,
                         onTap: () => onTap(i),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedScale(
-                              scale: selected ? 1.18 : 1.0,
-                              duration: const Duration(milliseconds: 320),
-                              curve: Curves.easeOutBack,
-                              child: Icon(
-                                selected ? item.$2 : item.$1,
-                                size: 22,
-                                color: selected
-                                    ? palette.primary
-                                    : palette.textSecondary,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AnimatedScale(
+                                scale: selected ? 1.18 : 1.0,
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutBack,
+                                child: Icon(
+                                  selected ? item.$2 : item.$1,
+                                  size: 22,
+                                  color: selected
+                                      ? palette.primary
+                                      : palette.textSecondary,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.$3,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight:
-                                    selected ? FontWeight.w800 : FontWeight.w500,
-                                color: selected
-                                    ? palette.primary
-                                    : palette.textSecondary,
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  item.$3,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight:
+                                        selected ? FontWeight.w800 : FontWeight.w500,
+                                    color: selected
+                                        ? palette.primary
+                                        : palette.textSecondary,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );

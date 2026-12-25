@@ -298,12 +298,80 @@ class LunaLogOptions {
   ];
 }
 
+class LunaReflectionTags {
+  static const String stress = 'stress';
+  static const String travel = 'travel';
+  static const String sleep = 'sleep';
+  static const String illness = 'illness';
+  static const String routine = 'routine';
+
+  static const List<String> all = [
+    stress,
+    travel,
+    sleep,
+    illness,
+    routine,
+  ];
+}
+
+@immutable
+class CycleReflection {
+  const CycleReflection({
+    required this.cycleStart,
+    this.tags = const [],
+    this.note = '',
+  });
+
+  final DateTime cycleStart;
+  final List<String> tags;
+  final String note;
+
+  CycleReflection copyWith({
+    List<String>? tags,
+    String? note,
+  }) {
+    return CycleReflection(
+      cycleStart: cycleStart,
+      tags: tags ?? this.tags,
+      note: note ?? this.note,
+    );
+  }
+
+  Map<String, Object?> toMap() => {
+    'cycle_start': toIsoDate(cycleStart),
+    'tags_json': jsonEncode(tags),
+    'note': note,
+    'updated_at': DateTime.now().toIso8601String(),
+  };
+
+  factory CycleReflection.fromMap(Map<String, Object?> map) {
+    List<String> decodeTags(Object? raw) {
+      if (raw is! String || raw.isEmpty) return const [];
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          return decoded.map((e) => e.toString()).toList();
+        }
+      } catch (_) {}
+      return const [];
+    }
+
+    return CycleReflection(
+      cycleStart: parseIsoDate(map['cycle_start']! as String),
+      tags: decodeTags(map['tags_json']),
+      note: (map['note'] as String?) ?? '',
+    );
+  }
+}
+
 @immutable
 class UserProfile {
   const UserProfile({
     this.displayName = '',
     this.mode = AppMode.trackCycle,
     this.themeId = LunaThemeId.pinkCoral,
+    this.previousLightThemeId = LunaThemeId.pinkCoral,
+    this.languageCode = 'en',
     this.tempUnit = TempUnit.celsius,
     this.defaultCycleLength = 28,
     this.defaultPeriodLength = 5,
@@ -316,15 +384,20 @@ class UserProfile {
     this.biometricEnabled = false,
     this.reminderPeriodEnabled = true,
     this.reminderPeriodDaysBefore = 2,
+    this.reminderRestockEnabled = true,
     this.reminderFertileEnabled = true,
     this.reminderBbtEnabled = false,
     this.reminderBbtHour = 7,
     this.reminderBbtMinute = 0,
+    this.productTimerEndIso,
+    this.productTimerHours,
   });
 
   final String displayName;
   final AppMode mode;
   final LunaThemeId themeId;
+  final LunaThemeId previousLightThemeId;
+  final String languageCode;
   final TempUnit tempUnit;
   final int defaultCycleLength;
   final int defaultPeriodLength;
@@ -337,17 +410,32 @@ class UserProfile {
   final bool biometricEnabled;
   final bool reminderPeriodEnabled;
   final int reminderPeriodDaysBefore;
+  final bool reminderRestockEnabled;
   final bool reminderFertileEnabled;
   final bool reminderBbtEnabled;
   final int reminderBbtHour;
   final int reminderBbtMinute;
+  final String? productTimerEndIso;
+  final int? productTimerHours;
 
   bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
+
+  DateTime? get productTimerEnd {
+    if (productTimerEndIso == null || productTimerEndIso!.isEmpty) return null;
+    return DateTime.tryParse(productTimerEndIso!);
+  }
+
+  bool get hasActiveProductTimer {
+    final end = productTimerEnd;
+    return end != null && end.isAfter(DateTime.now());
+  }
 
   UserProfile copyWith({
     String? displayName,
     AppMode? mode,
     LunaThemeId? themeId,
+    LunaThemeId? previousLightThemeId,
+    String? languageCode,
     TempUnit? tempUnit,
     int? defaultCycleLength,
     int? defaultPeriodLength,
@@ -363,15 +451,21 @@ class UserProfile {
     bool? biometricEnabled,
     bool? reminderPeriodEnabled,
     int? reminderPeriodDaysBefore,
+    bool? reminderRestockEnabled,
     bool? reminderFertileEnabled,
     bool? reminderBbtEnabled,
     int? reminderBbtHour,
     int? reminderBbtMinute,
+    String? productTimerEndIso,
+    int? productTimerHours,
+    bool clearProductTimer = false,
   }) {
     return UserProfile(
       displayName: displayName ?? this.displayName,
       mode: mode ?? this.mode,
       themeId: themeId ?? this.themeId,
+      previousLightThemeId: previousLightThemeId ?? this.previousLightThemeId,
+      languageCode: languageCode ?? this.languageCode,
       tempUnit: tempUnit ?? this.tempUnit,
       defaultCycleLength: defaultCycleLength ?? this.defaultCycleLength,
       defaultPeriodLength: defaultPeriodLength ?? this.defaultPeriodLength,
@@ -386,11 +480,19 @@ class UserProfile {
           reminderPeriodEnabled ?? this.reminderPeriodEnabled,
       reminderPeriodDaysBefore:
           reminderPeriodDaysBefore ?? this.reminderPeriodDaysBefore,
+      reminderRestockEnabled:
+          reminderRestockEnabled ?? this.reminderRestockEnabled,
       reminderFertileEnabled:
           reminderFertileEnabled ?? this.reminderFertileEnabled,
       reminderBbtEnabled: reminderBbtEnabled ?? this.reminderBbtEnabled,
       reminderBbtHour: reminderBbtHour ?? this.reminderBbtHour,
       reminderBbtMinute: reminderBbtMinute ?? this.reminderBbtMinute,
+      productTimerEndIso: clearProductTimer
+          ? null
+          : (productTimerEndIso ?? this.productTimerEndIso),
+      productTimerHours: clearProductTimer
+          ? null
+          : (productTimerHours ?? this.productTimerHours),
     );
   }
 
@@ -399,6 +501,8 @@ class UserProfile {
     'display_name': displayName,
     'mode': mode.name,
     'theme_id': themeId.name,
+    'previous_light_theme_id': previousLightThemeId.name,
+    'language_code': languageCode,
     'temp_unit': tempUnit.name,
     'default_cycle_length': defaultCycleLength,
     'default_period_length': defaultPeriodLength,
@@ -411,17 +515,25 @@ class UserProfile {
     'biometric_enabled': biometricEnabled ? 1 : 0,
     'reminder_period_enabled': reminderPeriodEnabled ? 1 : 0,
     'reminder_period_days_before': reminderPeriodDaysBefore,
+    'reminder_restock_enabled': reminderRestockEnabled ? 1 : 0,
     'reminder_fertile_enabled': reminderFertileEnabled ? 1 : 0,
     'reminder_bbt_enabled': reminderBbtEnabled ? 1 : 0,
     'reminder_bbt_hour': reminderBbtHour,
     'reminder_bbt_minute': reminderBbtMinute,
+    'product_timer_end_iso': productTimerEndIso,
+    'product_timer_hours': productTimerHours,
   };
 
   factory UserProfile.fromMap(Map<String, Object?> map) {
+    final prevRaw = map['previous_light_theme_id'] as String?;
+    final prevId = LunaPalette.fromString(prevRaw).id;
     return UserProfile(
       displayName: (map['display_name'] as String?) ?? '',
       mode: AppMode.fromString(map['mode'] as String?),
       themeId: LunaPalette.fromString(map['theme_id'] as String?).id,
+      previousLightThemeId:
+          prevId == LunaThemeId.midnightPlum ? LunaThemeId.pinkCoral : prevId,
+      languageCode: _normalizeLang(map['language_code'] as String?),
       tempUnit: TempUnit.fromString(map['temp_unit'] as String?),
       defaultCycleLength: (map['default_cycle_length'] as int?) ?? 28,
       defaultPeriodLength: (map['default_period_length'] as int?) ?? 5,
@@ -440,12 +552,28 @@ class UserProfile {
           ((map['reminder_period_enabled'] as int?) ?? 1) == 1,
       reminderPeriodDaysBefore:
           (map['reminder_period_days_before'] as int?) ?? 2,
+      reminderRestockEnabled:
+          ((map['reminder_restock_enabled'] as int?) ?? 1) == 1,
       reminderFertileEnabled:
           ((map['reminder_fertile_enabled'] as int?) ?? 1) == 1,
       reminderBbtEnabled: ((map['reminder_bbt_enabled'] as int?) ?? 0) == 1,
       reminderBbtHour: (map['reminder_bbt_hour'] as int?) ?? 7,
       reminderBbtMinute: (map['reminder_bbt_minute'] as int?) ?? 0,
+      productTimerEndIso: map['product_timer_end_iso'] as String?,
+      productTimerHours: map['product_timer_hours'] as int?,
     );
+  }
+
+  static String _normalizeLang(String? raw) {
+    switch (raw) {
+      case 'fr':
+      case 'hi':
+      case 'gu':
+      case 'en':
+        return raw!;
+      default:
+        return 'en';
+    }
   }
 }
 

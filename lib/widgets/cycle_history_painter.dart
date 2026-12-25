@@ -69,7 +69,7 @@ class _CycleHistoryPainter extends CustomPainter {
     final bandBottom = yFor(21);
     canvas.drawRect(
       Rect.fromLTRB(leftPad, bandTop, leftPad + chartW, bandBottom),
-      Paint()..color = palette.accentFertile.withValues(alpha: 0.08),
+      Paint()..color = LunaChartColors.fertileWindow.withValues(alpha: 0.11),
     );
 
     // Axis lines for 21 and 35 days.
@@ -81,7 +81,7 @@ class _CycleHistoryPainter extends CustomPainter {
         Paint()
           ..color = tick == 0
               ? palette.border
-              : palette.accentFertile.withValues(alpha: 0.35)
+              : LunaChartColors.fertileWindow.withValues(alpha: 0.42)
           ..strokeWidth = 1,
       );
       final tp = TextPainter(
@@ -104,8 +104,8 @@ class _CycleHistoryPainter extends CustomPainter {
       final periodTop = yFor(c.periodLength.toDouble());
 
       final barColor = c.isIrregular
-          ? const Color(0xFFE07A2F)
-          : palette.primary;
+          ? LunaChartColors.irregular
+          : LunaChartColors.ovulationLh;
 
       // Full cycle length bar.
       canvas.drawRRect(
@@ -116,7 +116,7 @@ class _CycleHistoryPainter extends CustomPainter {
           baseY,
           const Radius.circular(8),
         ),
-        Paint()..color = barColor.withValues(alpha: 0.25),
+        Paint()..color = barColor.withValues(alpha: 0.28),
       );
 
       // Period duration segment at bottom of bar.
@@ -128,7 +128,7 @@ class _CycleHistoryPainter extends CustomPainter {
           baseY,
           const Radius.circular(8),
         ),
-        Paint()..color = palette.accentPeriod,
+        Paint()..color = LunaChartColors.periodEstrogen,
       );
 
       // Cycle length label above bar.
@@ -139,7 +139,9 @@ class _CycleHistoryPainter extends CustomPainter {
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
-            color: c.isIrregular ? const Color(0xFFE07A2F) : palette.textPrimary,
+            color: c.isIrregular
+                ? LunaChartColors.irregular
+                : palette.textPrimary,
           ),
         ),
         textDirection: TextDirection.ltr,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../data/app_state.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/notification_service.dart';
 import '../services/security_service.dart';
@@ -13,22 +13,23 @@ class SettingsScreen extends StatelessWidget {
   final AppState state;
 
   Future<void> _editName(BuildContext context) async {
+    final l10n = context.l10n;
     final ctrl = TextEditingController(text: state.profile.displayName);
     final res = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Display Name'),
+        title: Text(l10n.displayName),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Your name (optional)'),
+          decoration: const InputDecoration(hintText: 'Maya'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -40,26 +41,27 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _setPinDialog(BuildContext context) async {
+    final l10n = context.l10n;
     final ctrl = TextEditingController();
     final res = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(state.profile.hasPin ? 'Change 4-Digit PIN' : 'Set 4-Digit PIN'),
+        title: Text(state.profile.hasPin ? l10n.pinEnabled : l10n.setPin),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           obscureText: true,
           maxLength: 4,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'Enter 4 digits'),
+          decoration: const InputDecoration(hintText: '••••'),
         ),
         actions: [
           if (state.profile.hasPin)
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'REMOVE'),
-              child: const Text('Remove PIN'),
+              child: const Text('Remove'),
             ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
           FilledButton(
             onPressed: () {
               final pin = ctrl.text.trim();
@@ -67,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
                 Navigator.pop(ctx, pin);
               }
             },
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -105,6 +107,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _pickBbtTime(BuildContext context) async {
+    final l10n = context.l10n;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -113,6 +116,9 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (picked == null) return;
+    state.setReminderStrings(
+      reminderStringsFromL10n(l10n, state.profile.reminderPeriodDaysBefore),
+    );
     await state.updateProfile(
       state.profile.copyWith(
         reminderBbtHour: picked.hour,
@@ -136,6 +142,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final palette = state.palette;
     final p = state.profile;
     final bbtTimeStr = TimeOfDay(hour: p.reminderBbtHour, minute: p.reminderBbtMinute)
@@ -147,10 +154,71 @@ class SettingsScreen extends StatelessWidget {
         physics: kLunaScrollPhysics,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 118),
         children: [
-          Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
+          Text(l10n.settingsTitle, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 2),
-          Text('Personalize themes, privacy & offline reminders', style: Theme.of(context).textTheme.bodySmall),
+          Text(l10n.settingsSubtitle, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
+
+          // Language Selector (instant switch, persisted locally)
+          LunaCard(
+            key: const ValueKey('language-selector-card'),
+            palette: palette,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.translate_rounded, color: palette.primary, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(l10n.languageTitle, style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(l10n.languageSubtitle, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: LunaLanguageOption.all.map((opt) {
+                    final selected = p.languageCode == opt.code;
+                    return SquishTap(
+                      key: ValueKey('lang-${opt.code}'),
+                      pressedScale: 0.93,
+                      selectionHaptic: true,
+                      onTap: () => state.setLanguage(opt.code),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutBack,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? palette.primary
+                              : palette.surfaceAlt.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: selected ? palette.primary : palette.border,
+                            width: selected ? 1.6 : 1,
+                          ),
+                        ),
+                        child: Text(
+                          opt.nativeName,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                            color: selected ? Colors.white : palette.textPrimary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
 
           // Profile
           LunaCard(
@@ -159,7 +227,7 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Profile & Mode', style: Theme.of(context).textTheme.titleMedium),
+                Text(l10n.profileAndMode, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -167,8 +235,10 @@ class SettingsScreen extends StatelessWidget {
                     backgroundColor: palette.primarySoft,
                     child: Icon(Icons.person_rounded, color: palette.primary),
                   ),
-                  title: const Text('Display Name'),
-                  subtitle: Text(p.displayName.isEmpty ? 'Not set (generic greeting)' : p.displayName),
+                  title: Text(l10n.displayName),
+                  subtitle: Text(
+                    p.displayName.isEmpty ? l10n.displayNameUnset : p.displayName,
+                  ),
                   trailing: const Icon(Icons.edit_rounded, size: 18),
                   onTap: () => _editName(context),
                 ),
@@ -182,8 +252,10 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(height: 22),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Estimated Due Date'),
-                    subtitle: Text(DateFormat('MMMM d, yyyy').format(state.pregnancy.dueDate)),
+                    title: Text(l10n.estimatedDueDate),
+                    subtitle: Text(
+                      formatLocalizedDate(state.pregnancy.dueDate, 'MMMM d, yyyy', l10n.localeName),
+                    ),
                     trailing: const Icon(Icons.calendar_today_rounded, size: 18),
                     onTap: () => _pickDueDate(context),
                   ),
@@ -200,9 +272,9 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+                Text(l10n.appearanceTitle, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 4),
-                Text('Instant live theme switching, saved locally', style: Theme.of(context).textTheme.bodySmall),
+                Text(l10n.appearanceSubtitle, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 12),
                 ...LunaPalette.all.map((t) {
                   final selected = t.id == p.themeId;
@@ -228,7 +300,6 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            // Dual-swatch preview
                             Container(
                               width: 34,
                               height: 34,
@@ -253,8 +324,14 @@ class SettingsScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                                  Text(t.subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5)),
+                                  Text(
+                                    localizedThemeName(l10n, t.id),
+                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                                  ),
+                                  Text(
+                                    localizedThemeSubtitle(l10n, t.id),
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                                  ),
                                 ],
                               ),
                             ),
@@ -269,9 +346,9 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(height: 18),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Use Fahrenheit (°F)'),
+                  title: Text(l10n.useFahrenheit),
                   subtitle: Text(
-                    p.tempUnit == TempUnit.fahrenheit ? 'Currently showing °F' : 'Currently showing °C',
+                    p.tempUnit == TempUnit.fahrenheit ? l10n.showingF : l10n.showingC,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   value: p.tempUnit == TempUnit.fahrenheit,
@@ -289,11 +366,11 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Cycle Defaults', style: Theme.of(context).textTheme.titleMedium),
+                Text(l10n.cycleDefaultsTitle, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 _SettingCounter(
-                  label: 'Cycle length',
-                  value: '${p.defaultCycleLength} days',
+                  label: l10n.cycleLengthLabel,
+                  value: l10n.daysUnit(p.defaultCycleLength),
                   onDec: () => state.updateProfile(
                     p.copyWith(defaultCycleLength: (p.defaultCycleLength - 1).clamp(21, 45)),
                     reschedule: true,
@@ -304,8 +381,8 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingCounter(
-                  label: 'Period length',
-                  value: '${p.defaultPeriodLength} days',
+                  label: l10n.periodLengthLabel,
+                  value: l10n.daysUnit(p.defaultPeriodLength),
                   onDec: () => state.updateProfile(
                     p.copyWith(defaultPeriodLength: (p.defaultPeriodLength - 1).clamp(2, 10)),
                     reschedule: true,
@@ -316,8 +393,8 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingCounter(
-                  label: 'Luteal phase',
-                  value: '${p.defaultLutealLength} days',
+                  label: l10n.lutealPhaseLabel,
+                  value: l10n.daysUnit(p.defaultLutealLength),
                   onDec: () => state.updateProfile(
                     p.copyWith(defaultLutealLength: (p.defaultLutealLength - 1).clamp(10, 17)),
                     reschedule: true,
@@ -339,14 +416,14 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Privacy & App Lock', style: Theme.of(context).textTheme.titleMedium),
+                Text(l10n.privacyTitle, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.pin_rounded, color: palette.primary),
-                  title: Text(p.hasPin ? 'PIN Lock enabled' : 'Set 4-Digit PIN'),
+                  title: Text(p.hasPin ? l10n.pinEnabled : l10n.setPin),
                   subtitle: Text(
-                    p.hasPin ? 'Tap to change or remove PIN' : 'Protect Luna on launch',
+                    p.hasPin ? l10n.pinEnabledSub : l10n.pinDisabledSub,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -354,9 +431,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Biometric Unlock'),
+                  title: Text(l10n.biometricUnlock),
                   subtitle: Text(
-                    'Fingerprint / Face unlock on launch',
+                    l10n.biometricSub,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   value: p.biometricEnabled,
@@ -374,16 +451,41 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Smart Local Reminders', style: Theme.of(context).textTheme.titleMedium),
+                Text(l10n.remindersTitle, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 4),
-                Text('Scheduled privately on your device', style: Theme.of(context).textTheme.bodySmall),
+                Text(l10n.remindersSubtitle, style: Theme.of(context).textTheme.bodySmall),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Upcoming Period'),
-                  subtitle: Text('${p.reminderPeriodDaysBefore} days before estimated start', style: Theme.of(context).textTheme.bodySmall),
+                  title: Text(l10n.reminderRestockTitle),
+                  subtitle: Text(
+                    l10n.reminderRestockSub,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  value: p.reminderRestockEnabled,
+                  onChanged: (v) async {
+                    if (v) await NotificationService.instance.requestPermissions();
+                    state.setReminderStrings(
+                      reminderStringsFromL10n(l10n, p.reminderPeriodDaysBefore),
+                    );
+                    await state.updateProfile(
+                      p.copyWith(reminderRestockEnabled: v),
+                      reschedule: true,
+                    );
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.reminderPeriodTitle),
+                  subtitle: Text(
+                    l10n.reminderPeriodSub(p.reminderPeriodDaysBefore),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   value: p.reminderPeriodEnabled,
                   onChanged: (v) async {
                     if (v) await NotificationService.instance.requestPermissions();
+                    state.setReminderStrings(
+                      reminderStringsFromL10n(l10n, p.reminderPeriodDaysBefore),
+                    );
                     await state.updateProfile(
                       p.copyWith(reminderPeriodEnabled: v),
                       reschedule: true,
@@ -392,11 +494,17 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Fertile Window Start'),
-                  subtitle: Text('Alert when fertile window begins', style: Theme.of(context).textTheme.bodySmall),
+                  title: Text(l10n.reminderFertileTitle),
+                  subtitle: Text(
+                    l10n.reminderFertileSub,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   value: p.reminderFertileEnabled,
                   onChanged: (v) async {
                     if (v) await NotificationService.instance.requestPermissions();
+                    state.setReminderStrings(
+                      reminderStringsFromL10n(l10n, p.reminderPeriodDaysBefore),
+                    );
                     await state.updateProfile(
                       p.copyWith(reminderFertileEnabled: v),
                       reschedule: true,
@@ -405,11 +513,17 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Daily BBT Logging'),
-                  subtitle: Text('Every morning at $bbtTimeStr', style: Theme.of(context).textTheme.bodySmall),
+                  title: Text(l10n.reminderBbtTitle),
+                  subtitle: Text(
+                    l10n.reminderBbtSub(bbtTimeStr),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   value: p.reminderBbtEnabled,
                   onChanged: (v) async {
                     if (v) await NotificationService.instance.requestPermissions();
+                    state.setReminderStrings(
+                      reminderStringsFromL10n(l10n, p.reminderPeriodDaysBefore),
+                    );
                     await state.updateProfile(
                       p.copyWith(reminderBbtEnabled: v),
                       reschedule: true,
@@ -422,7 +536,7 @@ class SettingsScreen extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: () => _pickBbtTime(context),
                       icon: const Icon(Icons.schedule_rounded, size: 17),
-                      label: Text('Change time ($bbtTimeStr)'),
+                      label: Text(l10n.changeTime(bbtTimeStr)),
                     ),
                   ),
               ],
@@ -437,11 +551,11 @@ class SettingsScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.shield_rounded, color: palette.accentFertile, size: 22),
+                const Icon(Icons.shield_rounded, color: LunaChartColors.fertileWindow, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Luna v1.0.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.',
+                    l10n.offlineBadge,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -490,10 +604,16 @@ class _SettingCounter extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 72,
-            child: LunaBumpValue(
-              value: value,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+            width: 78,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: LunaBumpValue(
+                  value: value,
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                ),
+              ),
             ),
           ),
           SquishTap(

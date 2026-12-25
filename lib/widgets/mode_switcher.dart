@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../theme/luna_theme.dart';
 import 'luna_motion.dart';
@@ -10,7 +11,7 @@ IconData _iconForMode(AppMode mode) => switch (mode) {
     };
 
 /// Vertical (top-to-bottom) full-width mode selector cards.
-/// Always displays complete titles and plain-English descriptions with no truncation.
+/// Always displays complete titles and plain-language descriptions with no truncation.
 class ModeSwitcherPill extends StatelessWidget {
   const ModeSwitcherPill({
     super.key,
@@ -25,6 +26,7 @@ class ModeSwitcherPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(AppMode.values.length, (i) {
@@ -87,20 +89,20 @@ class ModeSwitcherPill extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          mode.displayTitle,
+                          localizedModeTitle(l10n, mode),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: isSelected ? palette.primary : palette.textPrimary,
-                            height: 1.2,
+                            height: 1.25,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          mode.description,
+                          localizedModeDesc(l10n, mode),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 fontSize: 12.5,
-                                height: 1.3,
+                                height: 1.32,
                               ),
                         ),
                       ],
@@ -130,8 +132,6 @@ class ModeSwitcherPill extends StatelessWidget {
 }
 
 /// Compact frosted trigger pill for the Home screen header.
-/// Shows the full active mode name without clipping and opens the
-/// top-to-bottom mode picker bottom sheet on tap.
 class ModePickerButton extends StatelessWidget {
   const ModePickerButton({
     super.key,
@@ -146,6 +146,7 @@ class ModePickerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return SquishTap(
       pressedScale: 0.96,
       selectionHaptic: true,
@@ -186,16 +187,17 @@ class ModePickerButton extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    selected.displayTitle,
+                    localizedModeTitle(l10n, selected),
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       color: palette.textPrimary,
+                      height: 1.25,
                     ),
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    selected.description,
+                    localizedModeDesc(l10n, selected),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11.5),
                   ),
                 ],
@@ -212,7 +214,7 @@ class ModePickerButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Switch',
+                    l10n.switchMode,
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -248,43 +250,46 @@ Future<void> showModePickerSheet(
       reverseCurve: Curves.easeInCubic,
     ),
     backgroundColor: palette.surface,
-    builder: (ctx) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: palette.border,
-                borderRadius: BorderRadius.circular(999),
+    builder: (ctx) {
+      final l10n = ctx.l10n;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.border,
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Choose your focus',
-            style: Theme.of(ctx).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Your dashboard, charts, and tips adapt instantly.',
-            style: Theme.of(ctx).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 16),
-          ModeSwitcherPill(
-            palette: palette,
-            selected: selected,
-            onChanged: (mode) {
-              Navigator.of(ctx).pop();
-              onChanged(mode);
-            },
-          ),
-        ],
-      ),
-    ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.chooseFocusTitle,
+              style: Theme.of(ctx).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.chooseFocusSubtitle,
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
+            ModeSwitcherPill(
+              palette: palette,
+              selected: selected,
+              onChanged: (mode) {
+                Navigator.of(ctx).pop();
+                onChanged(mode);
+              },
+            ),
+          ],
+        ),
+      );
+    },
   );
 }

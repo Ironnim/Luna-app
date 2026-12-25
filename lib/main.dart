@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'data/app_state.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/l10n_helpers.dart';
 import 'screens/calendar_screen.dart';
 import 'screens/charts_screen.dart';
 import 'screens/home_screen.dart';
@@ -56,39 +58,54 @@ class _LunaAppState extends State<LunaApp> with WidgetsBindingObserver {
       listenable: _state,
       builder: (context, _) {
         final palette = _state.palette;
+        final locale = Locale(_state.profile.languageCode);
         return MaterialApp(
           title: 'Luna',
           debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           scrollBehavior: const LunaScrollBehavior(),
           theme: palette.toThemeData(),
           themeAnimationDuration: const Duration(milliseconds: 360),
           themeAnimationCurve: Curves.easeOutCubic,
-          home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 420),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: !_state.loaded
-                ? Scaffold(
-                    key: const ValueKey('loading'),
-                    backgroundColor: palette.background,
-                    body: Center(
-                      child: CircularProgressIndicator(color: palette.primary),
-                    ),
-                  )
-                : _state.locked
-                    ? LunaLockScreen(
-                        key: const ValueKey('lock'),
-                        state: _state,
+          home: Builder(
+            builder: (localizedCtx) {
+              final l10n = AppLocalizations.of(localizedCtx);
+              _state.setReminderStrings(
+                reminderStringsFromL10n(
+                  l10n,
+                  _state.profile.reminderPeriodDaysBefore,
+                ),
+              );
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 420),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: !_state.loaded
+                    ? Scaffold(
+                        key: const ValueKey('loading'),
+                        backgroundColor: palette.background,
+                        body: Center(
+                          child: CircularProgressIndicator(color: palette.primary),
+                        ),
                       )
-                    : !_state.profile.onboardingDone
-                        ? OnboardingScreen(
-                            key: const ValueKey('onboarding'),
+                    : _state.locked
+                        ? LunaLockScreen(
+                            key: const ValueKey('lock'),
                             state: _state,
                           )
-                        : _LunaShell(
-                            key: const ValueKey('shell'),
-                            state: _state,
-                          ),
+                        : !_state.profile.onboardingDone
+                            ? OnboardingScreen(
+                                key: const ValueKey('onboarding'),
+                                state: _state,
+                              )
+                            : _LunaShell(
+                                key: const ValueKey('shell'),
+                                state: _state,
+                              ),
+              );
+            },
           ),
         );
       },

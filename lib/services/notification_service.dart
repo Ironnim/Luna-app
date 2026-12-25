@@ -4,6 +4,39 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/models.dart';
 import 'cycle_engine.dart';
 
+class LunaReminderStrings {
+  const LunaReminderStrings({
+    required this.periodTitle,
+    required this.periodBody,
+    required this.restockTitle,
+    required this.restockBody,
+    required this.fertileTitle,
+    required this.fertileBody,
+    required this.bbtTitle,
+    required this.bbtBody,
+  });
+
+  final String periodTitle;
+  final String periodBody;
+  final String restockTitle;
+  final String restockBody;
+  final String fertileTitle;
+  final String fertileBody;
+  final String bbtTitle;
+  final String bbtBody;
+
+  factory LunaReminderStrings.english(int daysBefore) => LunaReminderStrings(
+    periodTitle: 'Luna · Period reminder',
+    periodBody: 'Your period is estimated to start in $daysBefore days.',
+    restockTitle: 'Luna · Restock your bag',
+    restockBody: 'Period likely in 2 days — keep supplies handy.',
+    fertileTitle: 'Luna · Fertile window',
+    fertileBody: 'Your estimated fertile window begins today.',
+    bbtTitle: 'Luna · Morning BBT check',
+    bbtBody: 'Log your basal body temperature before getting out of bed.',
+  );
+}
+
 class NotificationService {
   static final NotificationService instance = NotificationService._();
   NotificationService._();
@@ -15,6 +48,20 @@ class NotificationService {
   static const int _idPeriod = 1001;
   static const int _idFertile = 1002;
   static const int _idBbt = 1003;
+  static const int _idProductTimer = 1004;
+  static const int _idRestock = 1005;
+
+  static const AndroidNotificationDetails _androidDetails =
+      AndroidNotificationDetails(
+    'luna_reminders',
+    'Luna Reminders',
+    channelDescription:
+        'Private offline cycle, fertile window, supply, and BBT reminders',
+    importance: Importance.high,
+    priority: Priority.high,
+  );
+  static const NotificationDetails _details =
+      NotificationDetails(android: _androidDetails);
 
   Future<void> init() async {
     if (_initialized) return;
@@ -41,25 +88,20 @@ class NotificationService {
   Future<void> rescheduleReminders({
     required UserProfile profile,
     required CyclePrediction prediction,
+    LunaReminderStrings? strings,
   }) async {
     if (!_initialized) return;
+    final copy = strings ??
+        LunaReminderStrings.english(profile.reminderPeriodDaysBefore);
     try {
       await _plugin.cancel(id: _idPeriod);
       await _plugin.cancel(id: _idFertile);
       await _plugin.cancel(id: _idBbt);
+      await _plugin.cancel(id: _idRestock);
 
       if (profile.mode == AppMode.pregnancy) {
         return;
       }
-
-      const androidDetails = AndroidNotificationDetails(
-        'luna_reminders',
-        'Luna Reminders',
-        channelDescription: 'Private offline cycle, fertile window, and BBT reminders',
-        importance: Importance.high,
-        priority: Priority.high,
-      );
-      const details = NotificationDetails(android: androidDetails);
 
       final now = DateTime.now();
 
@@ -72,11 +114,26 @@ class NotificationService {
         if (scheduled.isAfter(now)) {
           await _plugin.zonedSchedule(
             id: _idPeriod,
-            title: 'Luna · Period reminder',
-            body:
-                'Your period is estimated to start in ${profile.reminderPeriodDaysBefore} days.',
+            title: copy.periodTitle,
+            body: copy.periodBody,
             scheduledDate: tz.TZDateTime.from(scheduled, tz.local),
-            notificationDetails: details,
+            notificationDetails: _details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+        }
+      }
+
+      if (profile.reminderRestockEnabled) {
+        final target = addDays(prediction.predictedNextPeriodStart, -2);
+        final scheduled =
+            DateTime(target.year, target.month, target.day, 10, 0);
+        if (scheduled.isAfter(now)) {
+          await _plugin.zonedSchedule(
+            id: _idRestock,
+            title: copy.restockTitle,
+            body: copy.restockBody,
+            scheduledDate: tz.TZDateTime.from(scheduled, tz.local),
+            notificationDetails: _details,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
@@ -88,10 +145,10 @@ class NotificationService {
         if (scheduled.isAfter(now)) {
           await _plugin.zonedSchedule(
             id: _idFertile,
-            title: 'Luna · Fertile window',
-            body: 'Your estimated fertile window begins today.',
+            title: copy.fertileTitle,
+            body: copy.fertileBody,
             scheduledDate: tz.TZDateTime.from(scheduled, tz.local),
-            notificationDetails: details,
+            notificationDetails: _details,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
@@ -110,10 +167,10 @@ class NotificationService {
         }
         await _plugin.zonedSchedule(
           id: _idBbt,
-          title: 'Luna · Morning BBT check',
-          body: 'Log your basal body temperature before getting out of bed.',
+          title: copy.bbtTitle,
+          body: copy.bbtBody,
           scheduledDate: tz.TZDateTime.from(scheduled, tz.local),
-          notificationDetails: details,
+          notificationDetails: _details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           matchDateTimeComponents: DateTimeComponents.time,
         );
@@ -121,5 +178,31 @@ class NotificationService {
     } catch (_) {
       // Never crash if exact alarms or notifications are denied on device.
     }
+  }
+
+  Future<void> scheduleProductTimer({
+    required DateTime triggerAt,
+    required String title,
+    required String body,
+  }) async {
+    if (!_initialized) await init();
+    try {
+      await _plugin.cancel(id: _idProductTimer);
+      await _plugin.zonedSchedule(
+        id: _idProductTimer,
+        title: title,
+        body: body,
+        scheduledDate: tz.TZDateTime.from(triggerAt, tz.local),
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> cancelProductTimer() async {
+    if (!_initialized) return;
+    try {
+      await _plugin.cancel(id: _idProductTimer);
+    } catch (_) {}
   }
 }

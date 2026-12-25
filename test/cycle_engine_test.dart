@@ -210,4 +210,101 @@ void main() {
       expect(SecurityService.verifyPin(pin: '2580', salt: s2, expectedHash: hash), isFalse);
     });
   });
+
+  group('Smart Period 3-state logic', () {
+    test('detects State 1 (startNew), State 2 (activePeriod), and State 3 (extendOneDay)', () {
+      final day1 = DateTime.utc(2026, 8, 1);
+      final existing = span(day1, 5); // Aug 1..5
+
+      // State 1: Neither Aug 10 nor Aug 9 is a period day.
+      final s1 = CycleEngine.periodActionState(
+        selectedDate: DateTime.utc(2026, 8, 10),
+        periodDays: existing,
+        usualPeriodDays: 5,
+      );
+      expect(s1.state, SmartPeriodState.startNew);
+      expect(s1.usualDays, 5);
+
+      // State 2: Aug 2 is Day 2 of 5.
+      final s2 = CycleEngine.periodActionState(
+        selectedDate: DateTime.utc(2026, 8, 2),
+        periodDays: existing,
+        usualPeriodDays: 5,
+      );
+      expect(s2.state, SmartPeriodState.activePeriod);
+      expect(s2.dayNumber, 2);
+      expect(s2.totalDays, 5);
+
+      // State 3: Aug 6 is not marked, but yesterday (Aug 5) IS marked.
+      final s3 = CycleEngine.periodActionState(
+        selectedDate: DateTime.utc(2026, 8, 6),
+        periodDays: existing,
+        usualPeriodDays: 5,
+      );
+      expect(s3.state, SmartPeriodState.extendOneDay);
+      expect(s3.dayNumber, 6);
+    });
+  });
+
+  group('Patterns & deviation reflection', () {
+    test('detects recurring pre-period symptoms and cycle deviation >= 4 days', () {
+      final s1 = DateTime.utc(2026, 1, 1);
+      final s2 = DateTime.utc(2026, 1, 29); // 28d
+      final s3 = DateTime.utc(2026, 2, 26); // 28d
+      final s4 = DateTime.utc(2026, 4, 2);  // 35d (+7d deviation!)
+
+      final periodDays = [
+        ...span(s1, 5),
+        ...span(s2, 5),
+        ...span(s3, 5),
+        ...span(s4, 5),
+      ];
+      final logs = [
+        DailyLog(date: addDays(s2, -1), symptoms: const ['Cramps']),
+        DailyLog(date: addDays(s3, -2), symptoms: const ['Cramps', 'Headache']),
+        DailyLog(date: addDays(s4, -1), symptoms: const ['Cramps']),
+      ];
+
+      final pred = CycleEngine.predict(
+        profile: const UserProfile(),
+        periodDays: periodDays,
+        dailyLogs: logs,
+        lhTests: const [],
+        referenceDate: addDays(s4, 6),
+      );
+
+      final patterns = CycleEngine.analyzePatterns(
+        prediction: pred,
+        dailyLogs: logs,
+        lhTests: const [],
+      );
+      expect(patterns, isNotEmpty);
+      expect(patterns.first.kind, CyclePatternKind.prePeriodSymptoms);
+      expect(patterns.first.symptoms, contains('Cramps'));
+      expect(patterns.first.count, 3);
+
+      final deviation = CycleEngine.detectLatestDeviation(pred);
+      expect(deviation, isNotNull);
+      expect(deviation!.kind, CycleDeviationKind.cycleLength);
+      expect(deviation.actualDays, 35);
+      expect(deviation.usualDays, 28);
+      expect(deviation.diffDays, 7);
+    });
+
+    test('returns null deviation when latest cycle is within 3 days of usual', () {
+      final s1 = DateTime.utc(2026, 1, 1);
+      final s2 = DateTime.utc(2026, 1, 29); // 28d
+      final s3 = DateTime.utc(2026, 2, 26); // 28d
+      final s4 = DateTime.utc(2026, 3, 28); // 30d (+2d)
+
+      final pred = CycleEngine.predict(
+        profile: const UserProfile(),
+        periodDays: [...span(s1, 5), ...span(s2, 5), ...span(s3, 5), ...span(s4, 5)],
+        dailyLogs: const [],
+        lhTests: const [],
+        referenceDate: addDays(s4, 6),
+      );
+      expect(CycleEngine.detectLatestDeviation(pred), isNull);
+    });
+  });
 }

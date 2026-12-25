@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../data/app_state.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/strip_analyzer.dart';
 import '../theme/luna_theme.dart';
@@ -89,16 +90,17 @@ class _TestsScreenState extends State<TestsScreen> {
     );
   }
 
-  Color _tagColor(LhTag tag, LunaPalette palette) {
+  Color _tagColor(LhTag tag) {
     return switch (tag) {
-      LhTag.peak => palette.accentPeak,
-      LhTag.high => palette.accentHigh,
-      LhTag.low => palette.accentLow,
+      LhTag.peak => LunaChartColors.ovulationLh,
+      LhTag.high => LunaChartColors.periodEstrogen,
+      LhTag.low => LunaChartColors.lhLow,
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final palette = widget.state.palette;
     final tests = widget.state.lhTests;
 
@@ -108,14 +110,13 @@ class _TestsScreenState extends State<TestsScreen> {
         physics: kLunaScrollPhysics,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 118),
         children: [
-          Text('LH Strip Scanner', style: Theme.of(context).textTheme.headlineMedium),
+          Text(l10n.testsTitle, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 2),
           Text(
-            '100% on-device T/C pixel-intensity analyzer · Low / High / Peak',
+            l10n.testsSubtitle,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
-          // Guided strip scanner frame card
           LunaCard(
             palette: palette,
             padding: const EdgeInsets.all(16),
@@ -135,7 +136,6 @@ class _TestsScreenState extends State<TestsScreen> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      // Guided strip target box
                       Container(
                         margin: const EdgeInsets.symmetric(horizontal: 20),
                         height: 44,
@@ -172,8 +172,8 @@ class _TestsScreenState extends State<TestsScreen> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                 children: [
-                                  _GuideLine(label: 'C', color: palette.primary),
-                                  _GuideLine(label: 'T', color: palette.accentOvulation),
+                                  _GuideLine(label: 'C', color: LunaChartColors.periodEstrogen),
+                                  _GuideLine(label: 'T', color: LunaChartColors.ovulationLh),
                                 ],
                               ),
                             ),
@@ -186,7 +186,7 @@ class _TestsScreenState extends State<TestsScreen> {
                         right: 10,
                         bottom: 8,
                         child: Text(
-                          'Align horizontal strip inside the frame',
+                          l10n.alignStripHint,
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -209,7 +209,10 @@ class _TestsScreenState extends State<TestsScreen> {
                         ),
                         onPressed: _busy ? null : () => _captureOrPick(ImageSource.camera),
                         icon: const Icon(Icons.camera_alt_rounded, size: 19),
-                        label: const Text('Camera', style: TextStyle(fontWeight: FontWeight.w700)),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(l10n.camera, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -223,7 +226,10 @@ class _TestsScreenState extends State<TestsScreen> {
                         ),
                         onPressed: _busy ? null : () => _captureOrPick(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_rounded, size: 19),
-                        label: const Text('Gallery', style: TextStyle(fontWeight: FontWeight.w700)),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(l10n.gallery, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
                       ),
                     ),
                   ],
@@ -233,7 +239,7 @@ class _TestsScreenState extends State<TestsScreen> {
                   onPressed: _busy ? null : _openManualLog,
                   icon: Icon(Icons.tune_rounded, size: 16, color: palette.textSecondary),
                   label: Text(
-                    'Enter manual T/C reading',
+                    l10n.manualTcEntry,
                     style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
                   ),
                 ),
@@ -245,12 +251,12 @@ class _TestsScreenState extends State<TestsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Strip Comparison Gallery',
+                  l10n.stripGalleryTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               Text(
-                '${tests.length} saved',
+                l10n.savedCount(tests.length),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -264,12 +270,12 @@ class _TestsScreenState extends State<TestsScreen> {
                   Icon(Icons.biotech_outlined, size: 40, color: palette.textSecondary),
                   const SizedBox(height: 8),
                   Text(
-                    'No LH tests yet',
+                    l10n.noLhTests,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Low (<0.50) · High (0.50–0.99) · Peak (≥1.00)\nA Peak test automatically updates your ovulation day.',
+                    l10n.noLhTestsSub,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -278,7 +284,7 @@ class _TestsScreenState extends State<TestsScreen> {
             )
           else
             ...tests.map((test) {
-              final tagCol = _tagColor(test.tag, palette);
+              final tagCol = _tagColor(test.tag);
               final cd = widget.state.prediction.cycleDayFor(test.date);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -489,9 +495,9 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
     final palette = widget.state.palette;
     final tag = StripAnalyzer.classifyRatio(_ratio);
     final tagCol = switch (tag) {
-      LhTag.peak => palette.accentPeak,
-      LhTag.high => palette.accentHigh,
-      LhTag.low => palette.accentLow,
+      LhTag.peak => LunaChartColors.ovulationLh,
+      LhTag.high => LunaChartColors.periodEstrogen,
+      LhTag.low => LunaChartColors.lhLow,
     };
 
     return Padding(
@@ -546,13 +552,13 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
                           left: c.maxWidth * (0.08 + 0.84 * _cPos) - 1,
                           top: 0,
                           bottom: 0,
-                          child: Container(width: 2.5, color: palette.primary),
+                          child: Container(width: 2.5, color: LunaChartColors.periodEstrogen),
                         ),
                         Positioned(
                           left: c.maxWidth * (0.08 + 0.84 * _tPos) - 1,
                           top: 0,
                           bottom: 0,
-                          child: Container(width: 2.5, color: palette.accentOvulation),
+                          child: Container(width: 2.5, color: LunaChartColors.ovulationLh),
                         ),
                       ],
                     ),
@@ -563,15 +569,26 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('C line marker (${(_cPos * 100).round()}%)', style: TextStyle(fontSize: 11.5, color: palette.primary, fontWeight: FontWeight.w700)),
-                  Text('T line marker (${(_tPos * 100).round()}%)', style: TextStyle(fontSize: 11.5, color: palette.accentOvulation, fontWeight: FontWeight.w700)),
+                  Flexible(
+                    child: Text(
+                      'C line marker (${(_cPos * 100).round()}%)',
+                      style: const TextStyle(fontSize: 11.5, color: LunaChartColors.periodEstrogen, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      'T line marker (${(_tPos * 100).round()}%)',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(fontSize: 11.5, color: LunaChartColors.ovulationLh, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ],
               ),
               Slider(
                 value: _cPos,
                 min: 0.10,
                 max: 0.90,
-                activeColor: palette.primary,
+                activeColor: LunaChartColors.periodEstrogen,
                 onChanged: (v) => setState(() => _cPos = v),
                 onChangeEnd: (_) => _reanalyzePositions(),
               ),
@@ -579,7 +596,7 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
                 value: _tPos,
                 min: 0.10,
                 max: 0.90,
-                activeColor: palette.accentOvulation,
+                activeColor: LunaChartColors.ovulationLh,
                 onChanged: (v) => setState(() => _tPos = v),
                 onChangeEnd: (_) => _reanalyzePositions(),
               ),

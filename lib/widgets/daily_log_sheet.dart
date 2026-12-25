@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../data/app_state.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../theme/luna_theme.dart';
 import 'luna_motion.dart';
@@ -139,6 +139,7 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final palette = widget.state.palette;
     final mode = widget.state.profile.mode;
     final unit = widget.state.profile.tempUnit;
@@ -173,11 +174,11 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Daily Log',
+                          l10n.dailyLogTitle,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         Text(
-                          DateFormat('EEEE, MMMM d, yyyy').format(widget.date),
+                          formatLocalizedDate(widget.date, 'EEEE, MMMM d, yyyy', l10n.localeName),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -185,7 +186,7 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text('Cancel', style: TextStyle(color: palette.textSecondary)),
+                    child: Text(l10n.cancel, style: TextStyle(color: palette.textSecondary)),
                   ),
                 ],
               ),
@@ -197,7 +198,7 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                 children: [
                   if (mode != AppMode.pregnancy) ...[
-                    _SectionTitle(label: 'Menstrual Flow', palette: palette),
+                    _SectionTitle(label: l10n.menstrualFlow, palette: palette),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -206,14 +207,14 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                         return _SelectChip(
                           label: lvl.label,
                           selected: selected,
-                          activeColor: palette.accentPeriod,
+                          activeColor: LunaChartColors.periodEstrogen,
                           palette: palette,
                           onTap: () => setState(() => _flow = selected ? null : lvl),
                         );
                       }).toList(),
                     ),
                     const SizedBox(height: 18),
-                    _SectionTitle(label: 'Cervical Mucus', palette: palette),
+                    _SectionTitle(label: l10n.cervicalMucus, palette: palette),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -222,14 +223,14 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                         return _SelectChip(
                           label: cm.label,
                           selected: selected,
-                          activeColor: palette.accentFertile,
+                          activeColor: LunaChartColors.fertileWindow,
                           palette: palette,
                           onTap: () => setState(() => _mucus = selected ? null : cm),
                         );
                       }).toList(),
                     ),
                     const SizedBox(height: 18),
-                    _SectionTitle(label: 'Basal Body Temperature (BBT)', palette: palette),
+                    _SectionTitle(label: l10n.bbtLabel, palette: palette),
                     TextField(
                       controller: _bbtCtrl,
                       focusNode: _bbtFocus,
@@ -253,7 +254,7 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                     const SizedBox(height: 18),
                   ],
                   _SectionTitle(
-                    label: mode == AppMode.pregnancy ? 'Pregnancy Symptoms' : 'Physical Symptoms',
+                    label: mode == AppMode.pregnancy ? l10n.pregnancySymptoms : l10n.physicalSymptoms,
                     palette: palette,
                   ),
                   Wrap(
@@ -277,7 +278,7 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                     }).toList(),
                   ),
                   const SizedBox(height: 18),
-                  _SectionTitle(label: 'Moods', palette: palette),
+                  _SectionTitle(label: l10n.moods, palette: palette),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -299,7 +300,7 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                     }).toList(),
                   ),
                   const SizedBox(height: 18),
-                  _SectionTitle(label: 'Intimacy', palette: palette),
+                  _SectionTitle(label: l10n.intimacy, palette: palette),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -308,20 +309,20 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                       return _SelectChip(
                         label: it.label,
                         selected: selected,
-                        activeColor: palette.accentOvulation,
+                        activeColor: LunaChartColors.ovulationLh,
                         palette: palette,
                         onTap: () => setState(() => _intimacy = selected ? null : it),
                       );
                     }).toList(),
                   ),
                   const SizedBox(height: 18),
-                  _SectionTitle(label: 'Notes', palette: palette),
+                  _SectionTitle(label: l10n.notes, palette: palette),
                   TextField(
                     controller: _notesCtrl,
                     minLines: 2,
                     maxLines: 4,
                     decoration: InputDecoration(
-                      hintText: 'Add a private note (stored only on this device)...',
+                      hintText: l10n.notesHint,
                       filled: true,
                       fillColor: palette.surfaceAlt.withValues(alpha: 0.6),
                       border: OutlineInputBorder(
@@ -351,9 +352,9 @@ class _DailyLogSheetBodyState extends State<_DailyLogSheetBody> {
                     ),
                   ),
                   onPressed: _save,
-                  child: const Text(
-                    'Save Log',
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  child: Text(
+                    l10n.saveLog,
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),

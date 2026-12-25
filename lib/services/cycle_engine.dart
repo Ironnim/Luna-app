@@ -185,6 +185,74 @@ class PregnancyStatus {
   final String milestoneDetail;
 }
 
+enum SmartPeriodState {
+  startNew,
+  activePeriod,
+  extendOneDay,
+}
+
+class SmartPeriodStatus {
+  const SmartPeriodStatus({
+    required this.state,
+    required this.dayNumber,
+    required this.usualDays,
+    required this.totalDays,
+    this.runStart,
+    this.runEnd,
+  });
+
+  final SmartPeriodState state;
+  final int dayNumber;
+  final int usualDays;
+  final int totalDays;
+  final DateTime? runStart;
+  final DateTime? runEnd;
+}
+
+enum CyclePatternKind {
+  prePeriodSymptoms,
+  periodLength,
+  steadyLength,
+  ovulationTiming,
+}
+
+class CyclePattern {
+  const CyclePattern({
+    required this.kind,
+    this.symptoms = const [],
+    this.count = 0,
+    this.total = 0,
+    this.days = 0,
+  });
+
+  final CyclePatternKind kind;
+  final List<String> symptoms;
+  final int count;
+  final int total;
+  final int days;
+}
+
+enum CycleDeviationKind {
+  cycleLength,
+  periodLength,
+}
+
+class CycleDeviation {
+  const CycleDeviation({
+    required this.cycleStart,
+    required this.kind,
+    required this.actualDays,
+    required this.usualDays,
+    required this.diffDays,
+  });
+
+  final DateTime cycleStart;
+  final CycleDeviationKind kind;
+  final int actualDays;
+  final int usualDays;
+  final int diffDays;
+}
+
 class CycleEngine {
   static const int minNormalCycleLength = 21;
   static const int maxNormalCycleLength = 35;
@@ -679,5 +747,238 @@ class CycleEngine {
     } else {
       return ('Full term window', 'Rest, hydrate, and keep your birth preferences handy.');
     }
+  }
+
+  /// Determines the 3-state Smart Period action for [selectedDate] given
+  /// existing [periodDays] and the user's [usualPeriodDays] rolling average.
+  static SmartPeriodStatus periodActionState({
+    required DateTime selectedDate,
+    required List<PeriodDay> periodDays,
+    required int usualPeriodDays,
+  }) {
+    final d = dateOnly(selectedDate);
+    final usual = usualPeriodDays.clamp(2, 10);
+    final set = <String>{for (final p in periodDays) toIsoDate(p.date)};
+
+    if (set.contains(toIsoDate(d))) {
+      var runStart = d;
+      while (set.contains(toIsoDate(addDays(runStart, -1)))) {
+        runStart = addDays(runStart, -1);
+      }
+      var runEnd = d;
+      while (set.contains(toIsoDate(addDays(runEnd, 1)))) {
+        runEnd = addDays(runEnd, 1);
+      }
+      final dayNumber = daysBetween(runStart, d) + 1;
+      final runLen = daysBetween(runStart, runEnd) + 1;
+      return SmartPeriodStatus(
+        state: SmartPeriodState.activePeriod,
+        dayNumber: dayNumber,
+        usualDays: usual,
+        totalDays: math.max(usual, runLen),
+        runStart: runStart,
+        runEnd: runEnd,
+      );
+    }
+
+    final yesterday = addDays(d, -1);
+    if (set.contains(toIsoDate(yesterday))) {
+      var runStart = yesterday;
+      while (set.contains(toIsoDate(addDays(runStart, -1)))) {
+        runStart = addDays(runStart, -1);
+      }
+      final dayNumber = daysBetween(runStart, d) + 1;
+      return SmartPeriodStatus(
+        state: SmartPeriodState.extendOneDay,
+        dayNumber: dayNumber,
+        usualDays: usual,
+        totalDays: math.max(usual, dayNumber),
+        runStart: runStart,
+        runEnd: yesterday,
+      );
+    }
+
+    return SmartPeriodStatus(
+      state: SmartPeriodState.startNew,
+      dayNumber: 1,
+      usualDays: usual,
+      totalDays: usual,
+    );
+  }
+
+  /// Extracts up to 2 gentle, plain-language cycle patterns from local logs.
+  static List<CyclePattern> analyzePatterns({
+    required CyclePrediction prediction,
+    required List<DailyLog> dailyLogs,
+    required List<LhTest> lhTests,
+  }) {
+    final patterns = <CyclePattern>[];
+    final logByDate = <String, DailyLog>{
+      for (final l in dailyLogs) toIsoDate(l.date): l,
+    };
+
+    // 1. Pre-period symptoms (1–2 days before period start).
+    if (prediction.periods.length >= 2) {
+      final symptomCounts = <String, int>{};
+      int cyclesWithPreLogs = 0;
+      for (final p in prediction.periods) {
+        final seen = <String>{};
+        bool hasAnyPreLog = false;
+        for (final offset in [-2, -1]) {
+          final log = logByDate[toIsoDate(addDays(p.start, offset))];
+          if (log != null && log.symptoms.isNotEmpty) {
+            hasAnyPreLog = true;
+            seen.addAll(log.symptoms);
+          }
+        }
+        if (hasAnyPreLog) cyclesWithPreLogs++;
+        for (final s in seen) {
+          symptomCounts[s] = (symptomCounts[s] ?? 0) + 1;
+        }
+      }
+      if (cyclesWithPreLogs >= 2) {
+        final sorted = symptomCounts.entries
+            .where((e) => e.value >= 2)
+            .toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        if (sorted.isNotEmpty) {
+          final topCount = sorted.first.value;
+          final topSyms = sorted
+              .take(2)
+              .where((e) => e.value >= math.max(2, topCount - 1))
+              .map((e) => e.key)
+              .toList();
+          patterns.add(
+            CyclePattern(
+              kind: CyclePatternKind.prePeriodSymptoms,
+              symptoms: topSyms,
+              count: topCount,
+              total: cyclesWithPreLogs,
+            ),
+          );
+        }
+      }
+    }
+
+    // 2. Steady cycle length pattern.
+    if (prediction.historicalCycles.length >= 2) {
+      final recent = prediction.historicalCycles.length > 6
+          ? prediction.historicalCycles
+              .sublist(prediction.historicalCycles.length - 6)
+          : prediction.historicalCycles;
+      final lens = recent.map((c) => c.cycleLength).toList();
+      final spread = lens.reduce(math.max) - lens.reduce(math.min);
+      if (spread <= 4) {
+        patterns.add(
+          CyclePattern(
+            kind: CyclePatternKind.steadyLength,
+            days: prediction.predictedCycleLength,
+          ),
+        );
+      }
+    }
+
+    // 3. Ovulation timing from confirmed LH/BBT records.
+    if (patterns.length < 2) {
+      final confirmedDays = <int>[];
+      for (final hc in prediction.historicalCycles) {
+        if (hc.confirmedOvulation != null) {
+          final cd = daysBetween(hc.start, hc.confirmedOvulation!) + 1;
+          if (cd >= 8 && cd <= 35) confirmedDays.add(cd);
+        }
+      }
+      if (prediction.ovulationSource != OvulationSource.predicted) {
+        final cd = daysBetween(
+              prediction.currentCycleStart,
+              prediction.ovulationDate,
+            ) +
+            1;
+        if (cd >= 8 && cd <= 35) confirmedDays.add(cd);
+      }
+      if (confirmedDays.isNotEmpty) {
+        final avgOv =
+            (confirmedDays.reduce((a, b) => a + b) / confirmedDays.length)
+                .round();
+        patterns.add(
+          CyclePattern(
+            kind: CyclePatternKind.ovulationTiming,
+            days: avgOv,
+          ),
+        );
+      }
+    }
+
+    // 4. Period length consistency fallback when we have at least 2 periods.
+    if (patterns.length < 2 && prediction.periods.length >= 2) {
+      patterns.add(
+        CyclePattern(
+          kind: CyclePatternKind.periodLength,
+          days: prediction.predictedPeriodLength,
+        ),
+      );
+    }
+
+    return patterns.take(2).toList();
+  }
+
+  /// Flags when the latest completed cycle or logged period deviates noticeably
+  /// (by default >= 4 days) from the user's rolling prior average.
+  static CycleDeviation? detectLatestDeviation(
+    CyclePrediction prediction, {
+    int minDiffDays = 4,
+  }) {
+    if (prediction.historicalCycles.length >= 2) {
+      final latest = prediction.historicalCycles.last;
+      final priors = prediction.historicalCycles.sublist(
+        math.max(0, prediction.historicalCycles.length - 6),
+        prediction.historicalCycles.length - 1,
+      );
+      final priorLengths = priors
+          .map((c) => c.cycleLength)
+          .where((l) => l >= minBaselineCycle && l <= maxBaselineCycle)
+          .toList();
+      if (priorLengths.isNotEmpty) {
+        final avg = (priorLengths.reduce((a, b) => a + b) / priorLengths.length)
+            .round();
+        final diff = latest.cycleLength - avg;
+        if (diff.abs() >= minDiffDays) {
+          return CycleDeviation(
+            cycleStart: latest.start,
+            kind: CycleDeviationKind.cycleLength,
+            actualDays: latest.cycleLength,
+            usualDays: avg,
+            diffDays: diff,
+          );
+        }
+      }
+    }
+
+    if (prediction.periods.length >= 2) {
+      final latestPeriod = prediction.periods.last;
+      final priors = prediction.periods.sublist(
+        math.max(0, prediction.periods.length - 6),
+        prediction.periods.length - 1,
+      );
+      final priorDurs = priors
+          .map((p) => p.durationDays)
+          .where((d) => d >= 1 && d <= 12)
+          .toList();
+      if (priorDurs.isNotEmpty) {
+        final avg =
+            (priorDurs.reduce((a, b) => a + b) / priorDurs.length).round();
+        final diff = latestPeriod.durationDays - avg;
+        if (diff.abs() >= minDiffDays) {
+          return CycleDeviation(
+            cycleStart: latestPeriod.start,
+            kind: CycleDeviationKind.periodLength,
+            actualDays: latestPeriod.durationDays,
+            usualDays: avg,
+            diffDays: diff,
+          );
+        }
+      }
+    }
+
+    return null;
   }
 }

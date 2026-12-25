@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../data/app_state.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
+import '../theme/luna_theme.dart';
 import '../widgets/daily_log_sheet.dart';
 import '../widgets/luna_motion.dart';
 
@@ -34,9 +35,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final palette = widget.state.palette;
     final pred = widget.state.prediction;
     final today = todayDate();
+    // Sunday-anchored weekday sample dates.
+    final weekdayHeaders = List.generate(
+      7,
+      (i) => safeWeekdayShort(DateTime.utc(2026, 1, 4 + i), l10n.localeName),
+    );
 
     return SafeArea(
       bottom: false,
@@ -50,16 +57,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Calendar', style: Theme.of(context).textTheme.headlineMedium),
+                      Text(l10n.calendarTitle, style: Theme.of(context).textTheme.headlineMedium),
                       Text(
-                        _editPeriodMode
-                            ? 'Tap days to add or remove period dates'
-                            : 'Tap any day to view or edit logs',
+                        _editPeriodMode ? l10n.calendarEditHint : l10n.calendarViewHint,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 SquishTap(
                   pressedScale: 0.93,
                   onTap: () => setState(() => _editPeriodMode = !_editPeriodMode),
@@ -68,7 +74,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     curve: Curves.easeOutBack,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: _editPeriodMode ? palette.accentPeriod : palette.primarySoft,
+                      color: _editPeriodMode
+                          ? LunaChartColors.periodEstrogen
+                          : palette.primarySoft,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
@@ -81,7 +89,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          _editPeriodMode ? 'Done' : 'Edit Period',
+                          _editPeriodMode ? l10n.done : l10n.editPeriod,
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 12.5,
@@ -101,10 +109,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               spacing: 12,
               runSpacing: 6,
               children: [
-                _CalLegend(color: palette.accentPeriod, label: 'Period', filled: true),
-                _CalLegend(color: palette.accentPeriod, label: 'Predicted', filled: false),
-                _CalLegend(color: palette.accentFertile, label: 'Fertile', filled: true),
-                _CalLegend(color: palette.accentOvulation, label: 'Ovulation', filled: true),
+                _CalLegend(color: LunaChartColors.periodEstrogen, label: l10n.legendPeriod, filled: true),
+                _CalLegend(color: LunaChartColors.periodEstrogen, label: l10n.legendPredicted, filled: false),
+                _CalLegend(color: LunaChartColors.fertileWindow, label: l10n.legendFertile, filled: true),
+                _CalLegend(color: LunaChartColors.ovulationLh, label: l10n.legendOvulation, filled: true),
               ],
             ),
           ),
@@ -112,15 +120,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
-              children: const ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+              children: weekdayHeaders
                   .map((d) => Expanded(
                         child: Center(
-                          child: Text(
-                            d,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: palette.textSecondary,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              d,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: palette.textSecondary,
+                              ),
                             ),
                           ),
                         ),
@@ -149,7 +160,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
                         child: Text(
-                          DateFormat('MMMM yyyy').format(monthStart),
+                          formatLocalizedDate(monthStart, 'MMMM yyyy', l10n.localeName),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
@@ -182,21 +193,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           Border? border;
 
                           if (isLoggedPeriod) {
-                            bg = palette.accentPeriod;
+                            bg = LunaChartColors.periodEstrogen;
                             fg = Colors.white;
                           } else if (isPredictedPeriod) {
-                            bg = palette.accentPeriod.withValues(alpha: 0.14);
-                            fg = palette.accentPeriod;
+                            bg = LunaChartColors.periodEstrogen.withValues(alpha: 0.14);
+                            fg = LunaChartColors.periodEstrogen;
                             border = Border.all(
-                              color: palette.accentPeriod.withValues(alpha: 0.55),
+                              color: LunaChartColors.periodEstrogen.withValues(alpha: 0.55),
                               width: 1.2,
                             );
                           } else if (isOvulation) {
-                            bg = palette.accentOvulation;
+                            bg = LunaChartColors.ovulationLh;
                             fg = Colors.white;
                           } else if (isFertile) {
-                            bg = palette.accentFertile.withValues(alpha: 0.18);
-                            fg = palette.accentFertile;
+                            bg = LunaChartColors.fertileWindow.withValues(alpha: 0.18);
+                            fg = LunaChartColors.fertileWindow;
                           }
 
                           if (isToday) {

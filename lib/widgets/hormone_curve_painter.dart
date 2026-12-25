@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/cycle_engine.dart';
 import '../theme/luna_theme.dart';
@@ -67,6 +68,7 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final palette = widget.palette;
     final prediction = widget.prediction;
     final activeDate = widget.activeDate;
@@ -81,11 +83,11 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
     final phase = prediction.phaseFor(activeDate);
 
     final badgeColor = switch (phase) {
-      CyclePhase.period => palette.accentPeriod,
-      CyclePhase.fertile => palette.accentFertile,
-      CyclePhase.ovulation => palette.accentOvulation,
-      CyclePhase.luteal => palette.accentLuteal,
-      CyclePhase.follicular => palette.primary,
+      CyclePhase.period => LunaChartColors.periodEstrogen,
+      CyclePhase.fertile => LunaChartColors.fertileWindow,
+      CyclePhase.ovulation => LunaChartColors.ovulationLh,
+      CyclePhase.luteal => LunaChartColors.progesterone,
+      CyclePhase.follicular => LunaChartColors.periodEstrogen,
     };
 
     return LunaCard(
@@ -103,24 +105,28 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
                   children: [
                     Text(
                       mode == AppMode.ttc
-                          ? 'LH & Hormone Curve'
-                          : 'Cycle & Hormone Curve',
+                          ? l10n.curveTitleTtc
+                          : l10n.curveTitle,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${phase.label} · ${prediction.predictedCycleLength}-day cycle',
+                      l10n.curveSubtitle(
+                        localizedPhaseLabel(l10n, phase),
+                        prediction.predictedCycleLength,
+                      ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               FrostedGlassContainer(
                 palette: palette,
                 borderRadius: BorderRadius.circular(999),
                 blurSigma: 12,
                 opacity: 0.72,
-                borderColor: badgeColor.withValues(alpha: 0.3),
+                borderColor: badgeColor.withValues(alpha: 0.35),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 shadows: const [],
@@ -154,6 +160,9 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
                       isTtcMode: mode == AppMode.ttc,
                       drawProgress: _drawAnim.value,
                       pulseValue: _pulseCtrl.value,
+                      dayPillText: l10n.dayPill(rawCd),
+                      follLabel: l10n.axisFoll,
+                      lutealLabel: l10n.axisLuteal,
                     ),
                   );
                 },
@@ -165,13 +174,24 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
             spacing: 14,
             runSpacing: 6,
             children: [
-              _LegendDot(color: palette.accentPeriod, label: 'Period'),
-              _LegendDot(color: palette.accentFertile, label: 'Fertile Window'),
               _LegendDot(
-                color: palette.accentOvulation,
-                label: mode == AppMode.ttc ? 'LH Surge / Peak' : 'Ovulation',
+                color: LunaChartColors.periodEstrogen,
+                label: l10n.legendPeriod,
               ),
-              _LegendDot(color: palette.accentLuteal, label: 'Progesterone'),
+              _LegendDot(
+                color: LunaChartColors.fertileWindow,
+                label: l10n.legendFertile,
+              ),
+              _LegendDot(
+                color: LunaChartColors.ovulationLh,
+                label: mode == AppMode.ttc
+                    ? l10n.legendLhPeak
+                    : l10n.legendOvulation,
+              ),
+              _LegendDot(
+                color: LunaChartColors.progesterone,
+                label: l10n.legendProgesterone,
+              ),
             ],
           ),
         ],
@@ -216,6 +236,9 @@ class _HormoneCurvePainter extends CustomPainter {
     required this.isTtcMode,
     required this.drawProgress,
     required this.pulseValue,
+    required this.dayPillText,
+    required this.follLabel,
+    required this.lutealLabel,
   });
 
   final LunaPalette palette;
@@ -227,6 +250,9 @@ class _HormoneCurvePainter extends CustomPainter {
   final bool isTtcMode;
   final double drawProgress;
   final double pulseValue;
+  final String dayPillText;
+  final String follLabel;
+  final String lutealLabel;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -242,12 +268,12 @@ class _HormoneCurvePainter extends CustomPainter {
         leftPad + ((day - 1) / math.max(1, cycleLength - 1)) * chartW;
     double yForVal(double v) => baseY - (v.clamp(0.0, 1.0) * chartH);
 
-    // Soft phase background bands.
+    // Fixed high-contrast phase background bands (Coral-Pink period, Clear Teal fertile).
     final periodEndX = xForDay(periodLength.toDouble() + 0.4);
     canvas.drawRRect(
       RRect.fromLTRBR(
           leftPad, topPad, periodEndX, baseY, const Radius.circular(12)),
-      Paint()..color = palette.accentPeriod.withValues(alpha: 0.11),
+      Paint()..color = LunaChartColors.periodEstrogen.withValues(alpha: 0.14),
     );
 
     final fertileStartX =
@@ -257,19 +283,19 @@ class _HormoneCurvePainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromLTRBR(
           fertileStartX, topPad, fertileEndX, baseY, const Radius.circular(12)),
-      Paint()..color = palette.accentFertile.withValues(alpha: 0.12),
+      Paint()..color = LunaChartColors.fertileWindow.withValues(alpha: 0.16),
     );
 
     // Subtle baseline & mid gridlines.
     final gridPaint = Paint()
-      ..color = palette.border.withValues(alpha: 0.6)
+      ..color = palette.border.withValues(alpha: 0.65)
       ..strokeWidth = 1;
     canvas.drawLine(
         Offset(leftPad, baseY), Offset(leftPad + chartW, baseY), gridPaint);
     canvas.drawLine(
       Offset(leftPad, topPad + chartH * 0.5),
       Offset(leftPad + chartW, topPad + chartH * 0.5),
-      gridPaint..color = palette.border.withValues(alpha: 0.3),
+      gridPaint..color = palette.border.withValues(alpha: 0.35),
     );
 
     final points = CycleEngine.buildHormoneCurve(
@@ -319,42 +345,43 @@ class _HormoneCurvePainter extends CustomPainter {
       end: Alignment.bottomCenter,
       colors: isTtcMode
           ? [
-              palette.accentOvulation.withValues(alpha: 0.30),
-              palette.accentOvulation.withValues(alpha: 0.02),
+              LunaChartColors.ovulationLh.withValues(alpha: 0.30),
+              LunaChartColors.ovulationLh.withValues(alpha: 0.02),
             ]
           : [
-              palette.primary.withValues(alpha: 0.25),
-              palette.accentFertile.withValues(alpha: 0.04),
+              LunaChartColors.periodEstrogen.withValues(alpha: 0.25),
+              LunaChartColors.fertileWindow.withValues(alpha: 0.04),
             ],
     ).createShader(Rect.fromLTWH(leftPad, topPad, chartW, chartH));
     canvas.drawPath(fillPath, Paint()..shader = fillGradient);
 
+    // Progesterone: Warm Golden Amber (#F2A65A)
     canvas.drawPath(
       progPath,
       Paint()
-        ..color = palette.accentLuteal.withValues(alpha: 0.85)
+        ..color = LunaChartColors.progesterone.withValues(alpha: 0.92)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
+        ..strokeWidth = 2.6
         ..strokeCap = StrokeCap.round,
     );
 
+    // Estrogen: Coral-Pink (#F0627D)
     canvas.drawPath(
       estPath,
       Paint()
-        ..color = isTtcMode
-            ? palette.accentFertile.withValues(alpha: 0.82)
-            : palette.primary
+        ..color = LunaChartColors.periodEstrogen
         ..style = PaintingStyle.stroke
         ..strokeWidth = isTtcMode ? 2.4 : 3.2
         ..strokeCap = StrokeCap.round,
     );
 
+    // Ovulation / LH Peak: Periwinkle / Indigo-Blue (#6C7BFF)
     canvas.drawPath(
       lhPath,
       Paint()
-        ..color = palette.accentOvulation
+        ..color = LunaChartColors.ovulationLh
         ..style = PaintingStyle.stroke
-        ..strokeWidth = isTtcMode ? 3.4 : 2.5
+        ..strokeWidth = isTtcMode ? 3.5 : 2.7
         ..strokeCap = StrokeCap.round,
     );
     canvas.restore();
@@ -362,14 +389,14 @@ class _HormoneCurvePainter extends CustomPainter {
     // Dashed ovulation vertical marker.
     final ovX = xForDay(ovulationDay.toDouble());
     final dashPaint = Paint()
-      ..color = palette.accentOvulation.withValues(alpha: 0.5)
+      ..color = LunaChartColors.ovulationLh.withValues(alpha: 0.55)
       ..strokeWidth = 1.4;
     for (double y = topPad + 4; y < baseY; y += 7) {
       canvas.drawLine(
           Offset(ovX, y), Offset(ovX, math.min(y + 4, baseY)), dashPaint);
     }
 
-    // Active Cycle Day marker dot with breathing halo pulse + floating pill.
+    // Active Cycle Day marker dot with breathing halo pulse + floating Coral-Pink pill.
     final activePoint = points.reduce(
       (a, b) => (a.cycleDay - currentDay).abs() < (b.cycleDay - currentDay).abs()
           ? a
@@ -380,7 +407,9 @@ class _HormoneCurvePainter extends CustomPainter {
         ? activePoint.lh
         : math.max(activePoint.estrogen, activePoint.lh * 0.9);
     final activeY = yForVal(activeVal);
-    final markerColor = isTtcMode ? palette.accentOvulation : palette.primary;
+    final markerColor = isTtcMode
+        ? LunaChartColors.ovulationLh
+        : LunaChartColors.periodEstrogen;
 
     final revealAlpha = ((drawProgress - 0.35) / 0.65).clamp(0.0, 1.0);
     if (revealAlpha > 0.01) {
@@ -392,7 +421,6 @@ class _HormoneCurvePainter extends CustomPainter {
           ..strokeWidth = 1.2,
       );
 
-      // Gentle breathing outer halo pulse
       final haloRadius = 9.0 + pulseValue * 7.5;
       final haloAlpha = (0.34 - pulseValue * 0.22) * revealAlpha;
       canvas.drawCircle(
@@ -411,10 +439,9 @@ class _HormoneCurvePainter extends CustomPainter {
         Paint()..color = markerColor.withValues(alpha: revealAlpha),
       );
 
-      // Floating Day pill with subtle bob synced to breathing pulse
       final pillText = TextPainter(
         text: TextSpan(
-          text: 'Day $displayDay',
+          text: dayPillText,
           style: TextStyle(
             color: Colors.white.withValues(alpha: revealAlpha),
             fontSize: 10.5,
@@ -444,7 +471,6 @@ class _HormoneCurvePainter extends CustomPainter {
       );
     }
 
-    // X-axis phase labels.
     void drawAxisLabel(String text, double x, Color color, {bool bold = false}) {
       final tp = TextPainter(
         text: TextSpan(
@@ -462,14 +488,28 @@ class _HormoneCurvePainter extends CustomPainter {
       tp.paint(canvas, Offset(clampedX, baseY + 7));
     }
 
-    drawAxisLabel('CD 1', xForDay(1), palette.accentPeriod, bold: true);
-    drawAxisLabel('Foll.',
-        xForDay((periodLength + (ovulationDay - 5)) / 2), palette.textSecondary);
-    drawAxisLabel('Ov D$ovulationDay', ovX, palette.accentOvulation, bold: true);
-    drawAxisLabel('Luteal', xForDay((ovulationDay + cycleLength) / 2),
-        palette.textSecondary);
+    drawAxisLabel('CD 1', xForDay(1), LunaChartColors.periodEstrogen, bold: true);
     drawAxisLabel(
-        'D$cycleLength', xForDay(cycleLength.toDouble()), palette.textSecondary);
+      follLabel,
+      xForDay((periodLength + (ovulationDay - 5)) / 2),
+      palette.textSecondary,
+    );
+    drawAxisLabel(
+      'Ov D$ovulationDay',
+      ovX,
+      LunaChartColors.ovulationLh,
+      bold: true,
+    );
+    drawAxisLabel(
+      lutealLabel,
+      xForDay((ovulationDay + cycleLength) / 2),
+      palette.textSecondary,
+    );
+    drawAxisLabel(
+      'D$cycleLength',
+      xForDay(cycleLength.toDouble()),
+      palette.textSecondary,
+    );
   }
 
   @override
@@ -480,6 +520,9 @@ class _HormoneCurvePainter extends CustomPainter {
         oldDelegate.currentDay != currentDay ||
         oldDelegate.isTtcMode != isTtcMode ||
         oldDelegate.drawProgress != drawProgress ||
-        oldDelegate.pulseValue != pulseValue;
+        oldDelegate.pulseValue != pulseValue ||
+        oldDelegate.dayPillText != dayPillText ||
+        oldDelegate.follLabel != follLabel ||
+        oldDelegate.lutealLabel != lutealLabel;
   }
 }

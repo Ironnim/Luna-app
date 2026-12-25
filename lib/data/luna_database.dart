@@ -14,7 +14,7 @@ class LunaDatabase {
     final dbPath = p.join(dbDir, 'luna_offline.db');
     _db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE user_profile (
@@ -22,6 +22,8 @@ class LunaDatabase {
             display_name TEXT NOT NULL DEFAULT '',
             mode TEXT NOT NULL DEFAULT 'trackCycle',
             theme_id TEXT NOT NULL DEFAULT 'pinkCoral',
+            previous_light_theme_id TEXT NOT NULL DEFAULT 'pinkCoral',
+            language_code TEXT NOT NULL DEFAULT 'en',
             temp_unit TEXT NOT NULL DEFAULT 'celsius',
             default_cycle_length INTEGER NOT NULL DEFAULT 28,
             default_period_length INTEGER NOT NULL DEFAULT 5,
@@ -34,10 +36,13 @@ class LunaDatabase {
             biometric_enabled INTEGER NOT NULL DEFAULT 0,
             reminder_period_enabled INTEGER NOT NULL DEFAULT 1,
             reminder_period_days_before INTEGER NOT NULL DEFAULT 2,
+            reminder_restock_enabled INTEGER NOT NULL DEFAULT 1,
             reminder_fertile_enabled INTEGER NOT NULL DEFAULT 1,
             reminder_bbt_enabled INTEGER NOT NULL DEFAULT 0,
             reminder_bbt_hour INTEGER NOT NULL DEFAULT 7,
-            reminder_bbt_minute INTEGER NOT NULL DEFAULT 0
+            reminder_bbt_minute INTEGER NOT NULL DEFAULT 0,
+            product_timer_end_iso TEXT,
+            product_timer_hours INTEGER
           )
         ''');
 
@@ -79,7 +84,57 @@ class LunaDatabase {
           )
         ''');
 
+        await db.execute('''
+          CREATE TABLE cycle_reflections (
+            cycle_start TEXT PRIMARY KEY,
+            tags_json TEXT NOT NULL DEFAULT '[]',
+            note TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL
+          )
+        ''');
+
         await db.insert('user_profile', const UserProfile().toMap());
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          final info = await db.rawQuery('PRAGMA table_info(user_profile)');
+          final existingCols = info.map((r) => r['name'] as String).toSet();
+          Future<void> addCol(String name, String ddl) async {
+            if (!existingCols.contains(name)) {
+              await db.execute('ALTER TABLE user_profile ADD COLUMN $ddl');
+            }
+          }
+
+          await addCol(
+            'previous_light_theme_id',
+            "previous_light_theme_id TEXT NOT NULL DEFAULT 'pinkCoral'",
+          );
+          await addCol(
+            'language_code',
+            "language_code TEXT NOT NULL DEFAULT 'en'",
+          );
+          await addCol(
+            'reminder_restock_enabled',
+            'reminder_restock_enabled INTEGER NOT NULL DEFAULT 1',
+          );
+          await addCol(
+            'product_timer_end_iso',
+            'product_timer_end_iso TEXT',
+          );
+          await addCol(
+            'product_timer_hours',
+            'product_timer_hours INTEGER',
+          );
+
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS cycle_reflections (
+              cycle_start TEXT PRIMARY KEY,
+              tags_json TEXT NOT NULL DEFAULT '[]',
+              note TEXT NOT NULL DEFAULT '',
+              updated_at TEXT NOT NULL
+            )
+          ''');
+        }
       },
     );
     return _db!;
@@ -116,9 +171,33 @@ class LunaDatabase {
     );
   }
 
+  Future<void> upsertPeriodDays(List<PeriodDay> days) async {
+    if (days.isEmpty) return;
+    final db = await database;
+    final batch = db.batch();
+    for (final day in days) {
+      batch.insert(
+        'period_days',
+        day.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<void> deletePeriodDay(DateTime date) async {
     final db = await database;
     await db.delete('period_days', where: 'date = ?', whereArgs: [toIsoDate(date)]);
+  }
+
+  Future<void> deletePeriodDays(List<DateTime> dates) async {
+    if (dates.isEmpty) return;
+    final db = await database;
+    final batch = db.batch();
+    for (final date in dates) {
+      batch.delete('period_days', where: 'date = ?', whereArgs: [toIsoDate(date)]);
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<List<DailyLog>> loadDailyLogs() async {
@@ -164,5 +243,28 @@ class LunaDatabase {
   Future<void> deleteLhTest(int id) async {
     final db = await database;
     await db.delete('lh_tests', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<CycleReflection>> loadCycleReflections() async {
+    final db = await database;
+    final rows = await db.query('cycle_reflections', orderBy: 'cycle_start DESC');
+    return rows.map(CycleReflection.fromMap).toList();
+  }
+
+  Future<void> upsertCycleReflection(CycleReflection reflection) async {
+    final db = await database;
+    if (reflection.tags.isEmpty && reflection.note.trim().isEmpty) {
+      await db.delete(
+        'cycle_reflections',
+        where: 'cycle_start = ?',
+        whereArgs: [toIsoDate(reflection.cycleStart)],
+      );
+    } else {
+      await db.insert(
+        'cycle_reflections',
+        reflection.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
   }
 }

@@ -120,7 +120,7 @@ class _BbtLhPainter extends CustomPainter {
       final sx = xForDay(shiftStartDay!);
       canvas.drawRect(
         Rect.fromLTRB(sx, topPad, leftPad + chartW, baseY),
-        Paint()..color = palette.accentLuteal.withValues(alpha: 0.10),
+        Paint()..color = LunaChartColors.progesterone.withValues(alpha: 0.12),
       );
     }
 
@@ -128,7 +128,7 @@ class _BbtLhPainter extends CustomPainter {
     if (ovulationDay >= 1 && ovulationDay <= cycleLength) {
       final ox = xForDay(ovulationDay);
       final p = Paint()
-        ..color = palette.accentOvulation.withValues(alpha: 0.45)
+        ..color = LunaChartColors.ovulationLh.withValues(alpha: 0.5)
         ..strokeWidth = 1.4;
       for (double y = topPad; y < baseY; y += 7) {
         canvas.drawLine(Offset(ox, y), Offset(ox, math.min(y + 4, baseY)), p);
@@ -159,14 +159,14 @@ class _BbtLhPainter extends CustomPainter {
         canvas,
         lhVal.toStringAsFixed(1),
         Offset(leftPad + chartW + 5, y - 6),
-        palette.accentOvulation.withValues(alpha: 0.85),
+        LunaChartColors.ovulationLh,
         9.5,
       );
     }
 
     // Axis titles.
-    _drawText(canvas, 'BBT (${tempUnit.symbol})', Offset(0, 2), palette.primary, 9.5, bold: true);
-    _drawText(canvas, 'T/C', Offset(leftPad + chartW + 4, 2), palette.accentOvulation, 9.5, bold: true);
+    _drawText(canvas, 'BBT (${tempUnit.symbol})', Offset(0, 2), LunaChartColors.periodEstrogen, 9.5, bold: true);
+    _drawText(canvas, 'T/C', Offset(leftPad + chartW + 4, 2), LunaChartColors.ovulationLh, 9.5, bold: true);
 
     // Draw LH bars first so BBT line sits crisply on top.
     final barW = math.max(5.0, (chartW / cycleLength) * 0.56);
@@ -174,9 +174,9 @@ class _BbtLhPainter extends CustomPainter {
       final x = xForDay(day);
       final y = yForLh(test.tcRatio);
       final color = switch (test.tag) {
-        LhTag.peak => palette.accentPeak,
-        LhTag.high => palette.accentHigh,
-        LhTag.low => palette.accentLow,
+        LhTag.peak => LunaChartColors.ovulationLh,
+        LhTag.high => LunaChartColors.periodEstrogen,
+        LhTag.low => LunaChartColors.lhLow,
       };
       canvas.drawRRect(
         RRect.fromLTRBR(
@@ -186,7 +186,7 @@ class _BbtLhPainter extends CustomPainter {
           baseY,
           const Radius.circular(4),
         ),
-        Paint()..color = color.withValues(alpha: 0.42),
+        Paint()..color = color.withValues(alpha: 0.45),
       );
       canvas.drawCircle(Offset(x, y), 3.4, Paint()..color = color);
     });
@@ -195,7 +195,7 @@ class _BbtLhPainter extends CustomPainter {
     if (coverlineCelsius != null) {
       final cy = yForTemp(coverlineCelsius!);
       final clPaint = Paint()
-        ..color = palette.accentLuteal
+        ..color = LunaChartColors.progesterone
         ..strokeWidth = 1.6;
       for (double x = leftPad; x < leftPad + chartW; x += 8) {
         canvas.drawLine(
@@ -208,7 +208,7 @@ class _BbtLhPainter extends CustomPainter {
         canvas,
         'Coverline ${tempUnit.displayTemp(coverlineCelsius!, decimals: 2)}',
         Offset(leftPad + 4, math.max(topPad + 2, cy - 14)),
-        palette.accentLuteal,
+        LunaChartColors.progesterone,
         9.5,
         bold: true,
       );
@@ -230,8 +230,8 @@ class _BbtLhPainter extends CustomPainter {
       canvas.drawPath(
         linePath,
         Paint()
-          ..color = palette.primary
-          ..strokeWidth = 2.4
+          ..color = LunaChartColors.periodEstrogen
+          ..strokeWidth = 2.6
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
@@ -239,7 +239,7 @@ class _BbtLhPainter extends CustomPainter {
       for (final d in sortedDays) {
         final pt = Offset(xForDay(d), yForTemp(bbtPoints[d]!));
         canvas.drawCircle(pt, 4.4, Paint()..color = palette.surface);
-        canvas.drawCircle(pt, 3.0, Paint()..color = palette.primary);
+        canvas.drawCircle(pt, 3.0, Paint()..color = LunaChartColors.periodEstrogen);
       }
     } else if (lhPoints.isEmpty) {
       final tp = TextPainter(
