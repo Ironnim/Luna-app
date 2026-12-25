@@ -8,9 +8,17 @@ plugins {
 }
 
 val keystoreProperties = Properties()
-val keystorePropertiesFile = file("/home/antigravity/signing/key.properties")
+val ciKeystorePropertiesFile = rootProject.file("key.properties")
+val localKeystorePropertiesFile = file("/home/antigravity/signing/key.properties")
+val keystorePropertiesFile = if (ciKeystorePropertiesFile.exists()) {
+    ciKeystorePropertiesFile
+} else {
+    localKeystorePropertiesFile
+}
 if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+} else if (System.getenv("CI") == "true") {
+    throw GradleException("Missing release signing config: android/key.properties not found in CI.")
 }
 
 android {
