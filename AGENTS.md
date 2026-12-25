@@ -58,7 +58,7 @@ git tag v1.0.2
 git push origin v1.0.2
 ```
 This automatically triggers `.github/workflows/release.yml`, which:
-1. Sets up Java 17 and Flutter (`stable`, cached).
+1. Sets up Java 21 and Flutter (`stable`, cached).
 2. Decodes the 4 repository signing secrets into ephemeral `android/app/luna-release-key.jks` and `android/key.properties`.
 3. Runs `flutter pub get`, `flutter test -r expanded`, and `flutter build apk --release`.
 4. Verifies the APK signature matches the persistent cert SHA-256 and confirms zero `INTERNET` permission.
