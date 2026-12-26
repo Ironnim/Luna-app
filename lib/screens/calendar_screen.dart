@@ -4,6 +4,7 @@ import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../theme/luna_theme.dart';
 import '../widgets/daily_log_sheet.dart';
+import '../widgets/luna_empty_state.dart';
 import '../widgets/luna_motion.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -38,6 +39,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final l10n = context.l10n;
     final palette = widget.state.palette;
     final pred = widget.state.prediction;
+    final hasPeriods = widget.state.periodDays.isNotEmpty;
     final today = todayDate();
     // Sunday-anchored weekday sample dates.
     final weekdayHeaders = List.generate(
@@ -73,8 +75,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOutBack,
+                      duration: lunaDuration(context, 190),
+                      curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         color: _editPeriodMode
@@ -112,6 +114,26 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ],
             ),
           ),
+          if (!hasPeriods && !_editPeriodMode)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: LunaCard(
+                key: const ValueKey('calendar-empty-card'),
+                palette: palette,
+                borderColor: LunaChartColors.periodEstrogen.withValues(alpha: 0.35),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: LunaEmptyState(
+                  palette: palette,
+                  icon: Icons.calendar_today_rounded,
+                  accentColor: LunaChartColors.periodEstrogen,
+                  message: l10n.emptyCalendarBody,
+                  actionLabel: l10n.logPeriod,
+                  actionKey: const ValueKey('empty-calendar-log-period-btn'),
+                  onAction: () => widget.state.startNewPeriod(today),
+                  compact: true,
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Wrap(

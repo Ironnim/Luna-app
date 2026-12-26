@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,6 +11,7 @@ import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/strip_analyzer.dart';
 import '../theme/luna_theme.dart';
+import '../widgets/luna_empty_state.dart';
 import '../widgets/luna_motion.dart';
 
 class TestsScreen extends StatefulWidget {
@@ -74,12 +76,7 @@ class _TestsScreenState extends State<TestsScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      sheetAnimationStyle: const AnimationStyle(
-        duration: Duration(milliseconds: 420),
-        reverseDuration: Duration(milliseconds: 240),
-        curve: Curves.easeOutBack,
-        reverseCurve: Curves.easeInCubic,
-      ),
+      sheetAnimationStyle: lunaSheetAnimationStyle(context),
       backgroundColor: widget.state.palette.surface,
       builder: (ctx) => _StripReviewSheet(
         state: widget.state,
@@ -111,276 +108,295 @@ class _TestsScreenState extends State<TestsScreen> {
     final l10n = context.l10n;
     final palette = widget.state.palette;
     final tests = widget.state.lhTests;
+    final decodeWidth = (MediaQuery.sizeOf(context).width *
+            MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(320, 1080);
 
     return SafeArea(
       bottom: false,
-      child: ListView(
+      child: CustomScrollView(
         physics: kLunaScrollPhysics,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 118),
-        children: [
-          Text(l10n.testsTitle, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 2),
-          Text(
-            l10n.testsSubtitle,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 16),
-          LunaCard(
-            palette: palette,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Container(
-                  height: 120,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: palette.surfaceAlt,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: palette.primary.withValues(alpha: 0.45),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 20),
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: palette.primary, width: 2),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 2,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: palette.primarySoft.withValues(alpha: 0.6),
-                                  borderRadius: const BorderRadius.horizontal(
-                                    left: Radius.circular(6),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    'LH',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: palette.primaryInk,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 5,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                children: [
-                                  _GuideLine(label: 'C', color: LunaChartColors.periodEstrogen),
-                                  _GuideLine(label: 'T', color: LunaChartColors.ovulationLh),
-                                ],
-                              ),
-                            ),
-                            const Expanded(flex: 2, child: SizedBox()),
-                          ],
-                        ),
-                      ),
-                      Positioned(
-                        left: 10,
-                        right: 10,
-                        bottom: 8,
-                        child: Text(
-                          l10n.alignStripHint,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: palette.primary,
-                          foregroundColor: palette.onPrimary,
-                          minimumSize: const Size(0, 48),
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        onPressed: _busy ? null : () => _captureOrPick(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt_rounded, size: 19),
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(l10n.camera, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: palette.primaryInk,
-                          side: BorderSide(color: palette.primaryInk.withValues(alpha: 0.6)),
-                          minimumSize: const Size(0, 48),
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        onPressed: _busy ? null : () => _captureOrPick(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library_rounded, size: 19),
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(l10n.gallery, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                TextButton.icon(
-                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-                  onPressed: _busy ? null : _openManualLog,
-                  icon: Icon(Icons.tune_rounded, size: 17, color: palette.textSecondary),
-                  label: Text(
-                    l10n.manualTcEntry,
-                    style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.stripGalleryTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              Text(
-                l10n.savedCount(tests.length),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (tests.isEmpty)
-            LunaCard(
-              palette: palette,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+            sliver: SliverToBoxAdapter(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.biotech_outlined, size: 40, color: palette.textSecondary),
-                  const SizedBox(height: 8),
+                  Text(l10n.testsTitle, style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 2),
                   Text(
-                    l10n.noLhTests,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.noLhTestsSub,
-                    textAlign: TextAlign.center,
+                    l10n.testsSubtitle,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                ],
-              ),
-            )
-          else
-            ...tests.map((test) {
-              final tagCol = _tagColor(test.tag);
-              final tagInk = _tagInk(test.tag, palette.brightness);
-              final cd = widget.state.prediction.cycleDayFor(test.date);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: LunaCard(
-                  palette: palette,
-                  padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: tagCol.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
+                  const SizedBox(height: 16),
+                  LunaCard(
+                    palette: palette,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 120,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: palette.surfaceAlt,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: palette.primary.withValues(alpha: 0.45),
+                              width: 1.5,
                             ),
-                            child: Text(
-                              test.tag.label.toUpperCase(),
-                              style: TextStyle(
-                                color: tagInk,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 20),
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: palette.surface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: palette.primary, width: 2),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: palette.primarySoft.withValues(alpha: 0.6),
+                                          borderRadius: const BorderRadius.horizontal(
+                                            left: Radius.circular(6),
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'LH',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                              color: palette.primaryInk,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 5,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                        children: [
+                                          _GuideLine(label: 'C', color: LunaChartColors.periodEstrogen),
+                                          _GuideLine(label: 'T', color: LunaChartColors.ovulationLh),
+                                        ],
+                                      ),
+                                    ),
+                                    const Expanded(flex: 2, child: SizedBox()),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                left: 10,
+                                right: 10,
+                                bottom: 8,
+                                child: Text(
+                                  l10n.alignStripHint,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: palette.primary,
+                                  foregroundColor: palette.onPrimary,
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: _busy ? null : () => _captureOrPick(ImageSource.camera),
+                                icon: const Icon(Icons.camera_alt_rounded, size: 19),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(l10n.camera, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'T/C ${test.tcRatio.toStringAsFixed(2)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete',
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size(48, 48),
-                            ),
-                            icon: Icon(Icons.delete_outline_rounded, size: 20, color: palette.textSecondary),
-                            onPressed: () => widget.state.deleteLhTest(test),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'CD $cd · ${DateFormat('MMM d, h:mm a').format(test.recordedAt)}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
-                      ),
-                      if (test.imagePath != null) ...[
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: SizedBox(
-                            height: 44,
-                            width: double.infinity,
-                            child: Image.file(
-                              File(test.imagePath!),
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: palette.surfaceAlt,
-                                alignment: Alignment.center,
-                                child: Text('Image unavailable', style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: palette.primaryInk,
+                                  side: BorderSide(color: palette.primaryInk.withValues(alpha: 0.6)),
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: _busy ? null : () => _captureOrPick(ImageSource.gallery),
+                                icon: const Icon(Icons.photo_library_rounded, size: 19),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(l10n.gallery, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: _busy ? null : _openManualLog,
+                          icon: Icon(Icons.tune_rounded, size: 17, color: palette.textSecondary),
+                          label: Text(
+                            l10n.manualTcEntry,
+                            style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: (test.tcRatio / 1.8).clamp(0.03, 1.0),
-                          minHeight: 6,
-                          backgroundColor: palette.surfaceAlt,
-                          valueColor: AlwaysStoppedAnimation<Color>(tagCol),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.stripGalleryTitle,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
+                      ),
+                      Text(
+                        l10n.savedCount(tests.length),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
+                ],
+              ),
+            ),
+          ),
+          if (tests.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 118),
+              sliver: SliverToBoxAdapter(
+                child: LunaCard(
+                  key: const ValueKey('tests-empty-card'),
+                  palette: palette,
+                  child: LunaEmptyState(
+                    palette: palette,
+                    icon: Icons.biotech_outlined,
+                    accentColor: LunaChartColors.ovulationLh,
+                    message: l10n.emptyTestsBody,
+                    actionLabel: l10n.scanFirstLhStrip,
+                    onAction: _busy ? null : () => _captureOrPick(ImageSource.camera),
+                  ),
                 ),
-              );
-            }),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 118),
+              sliver: SliverList.builder(
+                itemCount: tests.length,
+                itemBuilder: (ctx, index) {
+                  final test = tests[index];
+                  final tagCol = _tagColor(test.tag);
+                  final tagInk = _tagInk(test.tag, palette.brightness);
+                  final cd = widget.state.prediction.cycleDayFor(test.date);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: LunaCard(
+                      palette: palette,
+                      padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: tagCol.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  test.tag.label.toUpperCase(),
+                                  style: TextStyle(
+                                    color: tagInk,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'T/C ${test.tcRatio.toStringAsFixed(2)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete',
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                icon: Icon(Icons.delete_outline_rounded, size: 20, color: palette.textSecondary),
+                                onPressed: () => widget.state.deleteLhTest(test),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'CD $cd · ${DateFormat('MMM d, h:mm a').format(test.recordedAt)}',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                          ),
+                          if (test.imagePath != null) ...[
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                height: 48,
+                                width: double.infinity,
+                                child: Image.file(
+                                  File(test.imagePath!),
+                                  cacheWidth: decodeWidth,
+                                  gaplessPlayback: true,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Container(
+                                    color: palette.surfaceAlt,
+                                    alignment: Alignment.center,
+                                    child: Text('Image unavailable', style: Theme.of(context).textTheme.bodySmall),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: (test.tcRatio / 1.8).clamp(0.03, 1.0),
+                              minHeight: 6,
+                              backgroundColor: palette.surfaceAlt,
+                              valueColor: AlwaysStoppedAnimation<Color>(tagCol),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
@@ -476,11 +492,19 @@ class _StripReviewSheetState extends State<_StripReviewSheet> {
         final dir = await getApplicationDocumentsDirectory();
         final stripsDir = Directory(p.join(dir.path, 'lh_strips'));
         if (!await stripsDir.exists()) await stripsDir.create(recursive: true);
+        final rawBytes = widget.imageBytes;
+        final webpBytes = await Isolate.run(
+          () => StripAnalyzer.compressStripToWebP(
+            rawBytes,
+            maxWidth: 1080,
+            quality: 82,
+          ),
+        );
         final filePath = p.join(
           stripsDir.path,
-          'lh_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          'lh_${DateTime.now().millisecondsSinceEpoch}.webp',
         );
-        await File(filePath).writeAsBytes(widget.imageBytes);
+        await File(filePath).writeAsBytes(webpBytes, flush: true);
         savedPath = filePath;
       } catch (_) {}
     }

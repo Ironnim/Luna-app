@@ -756,7 +756,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Luna v1.1.0 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.';
+      'Luna v1.2.0 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.';
 
   @override
   String get themePinkCoral => 'પિંક કોરલ';
@@ -855,4 +855,104 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get logToday => 'આજે નોંધો';
+
+  @override
+  String get backupTitle => 'બેકઅપ અને રીસ્ટોર';
+
+  @override
+  String get backupSubtitle =>
+      'તમારો ડેટા સ્થાનિક JSON ફાઇલ તરીકે સાચવો અથવા રીસ્ટોર કરો';
+
+  @override
+  String lastBackedUp(String date) {
+    return 'છેલ્લું બેકઅપ: $date';
+  }
+
+  @override
+  String get lastBackedUpNever => 'છેલ્લું બેકઅપ: ક્યારેય નહીં';
+
+  @override
+  String get backupOverdueBadge =>
+      '30+ દિવસથી કોઈ બેકઅપ લેવામાં આવ્યું નથી. ડેટા સુરક્ષિત રાખવા કૉપિ સાચવો.';
+
+  @override
+  String get dismiss => 'કાઢો';
+
+  @override
+  String get exportBackup => 'બેકઅપ એક્સપોર્ટ';
+
+  @override
+  String get restoreBackup => 'બેકઅપ રીસ્ટોર';
+
+  @override
+  String get backupExportedSnack => 'બેકઅપ ફાઇલ સ્થાનિક રીતે સાચવવા તૈયાર છે.';
+
+  @override
+  String get backupExportFailedSnack =>
+      'બેકઅપ એક્સપોર્ટ થઈ શક્યું નહીં. ફરી પ્રયાસ કરો.';
+
+  @override
+  String backupInvalidSnack(String reason) {
+    return 'અમાન્ય બેકઅપ ફાઇલ: $reason';
+  }
+
+  @override
+  String get restoreConfirmTitle => 'બેકઅપ રીસ્ટોર કરશો?';
+
+  @override
+  String restoreConfirmBody(int cycles, int logs) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: 'સાયકલ',
+      one: 'સાયકલ',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      logs,
+      locale: localeName,
+      other: 'લૉગ',
+      one: 'લૉગ',
+    );
+    return 'આનાથી $cycles $_temp0 અને $logs $_temp1 રીસ્ટોર થશે અને આ ફોનનો હાલનો ડેટા બદલાશે.';
+  }
+
+  @override
+  String get restoreAction => 'રીસ્ટોર કરો';
+
+  @override
+  String get restoreSuccessSnack => 'બેકઅપ સફળતાપૂર્વક રીસ્ટોર થઈ ગયું.';
+
+  @override
+  String get restoreFailedSnack =>
+      'બેકઅપ રીસ્ટોર થઈ શક્યું નહીં. તમારો હાલનો ડેટા સુરક્ષિત છે.';
+
+  @override
+  String get storageSaveFailedSnack =>
+      'ફેરફાર સાચવી શકાયા નહીં. અગાઉની સ્થિતિ પાછી લાવવામાં આવી.';
+
+  @override
+  String get emptyHomeBody =>
+      'સાયકલની આગાહી અને ફર્ટાઇલ વિન્ડો જોવા તમારો પહેલો પીરિયડ લૉગ કરો.';
+
+  @override
+  String get emptyCalendarBody =>
+      'કૅલેન્ડર પર આગાહી અને ફર્ટાઇલ દિવસો જોવા પહેલો પીરિયડ લૉગ કરો.';
+
+  @override
+  String get emptyBbtLhBody =>
+      'અહીં ગ્રાફ જોવા સવારનું BBT લૉગ કરો અથવા LH સ્ટ્રિપ સ્કેન કરો.';
+
+  @override
+  String get emptyHistoryBody =>
+      'સાયકલ લંબાઈ અને અવધિના વલણો જોવા ઓછામાં ઓછા બે પીરિયડ લૉગ કરો.';
+
+  @override
+  String get emptyPatternsAction => 'દૈનિક લૉગ ખોલો';
+
+  @override
+  String get emptyTestsBody =>
+      'તમારો LH સર્જ ટ્રેક કરવા અને ઓવ્યુલેશન ચોક્કસ કરવા પહેલી સ્ટ્રિપ સ્કેન કરો.';
+
+  @override
+  String get scanFirstLhStrip => 'પહેલી સ્ટ્રિપ સ્કેન કરો';
 }

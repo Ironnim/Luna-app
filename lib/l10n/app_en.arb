@@ -6,37 +6,41 @@
   "navCharts": "Charts",
   "navTests": "Tests",
   "navSettings": "Settings",
-
   "goodMorning": "Good morning",
   "goodAfternoon": "Good afternoon",
   "goodEvening": "Good evening",
   "greetingNamed": "{greeting}, {name}",
   "@greetingNamed": {
     "placeholders": {
-      "greeting": {"type": "String"},
-      "name": {"type": "String"}
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
-
   "nightModeToggleTooltip": "Toggle Night Mode",
   "switchMode": "Switch",
   "chooseFocusTitle": "Choose your focus",
   "chooseFocusSubtitle": "Your dashboard, charts, and tips adapt instantly.",
-
   "modeTrackTitle": "Track Cycle",
   "modeTrackDesc": "Period countdown, cycle trends & daily logs",
   "modeTtcTitle": "Trying to Conceive (TTC)",
   "modeTtcDesc": "LH strip scanner, BBT shift & peak fertility",
   "modePregnancyTitle": "Pregnancy",
   "modePregnancyDesc": "Weekly growth, trimesters & due-date tracker",
-
   "curveTitle": "Cycle & Hormone Curve",
   "curveTitleTtc": "LH & Hormone Curve",
   "curveSubtitle": "{phase} · {days}-day cycle",
   "@curveSubtitle": {
     "placeholders": {
-      "phase": {"type": "String"},
-      "days": {"type": "int"}
+      "phase": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
     }
   },
   "legendPeriod": "Period",
@@ -48,7 +52,11 @@
   "legendPredicted": "Predicted",
   "dayPill": "Day {day}",
   "@dayPill": {
-    "placeholders": {"day": {"type": "int"}}
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
   },
   "phasePeriod": "Period",
   "phaseFollicular": "Follicular",
@@ -57,54 +65,89 @@
   "phaseLuteal": "Luteal Phase",
   "axisFoll": "Foll.",
   "axisLuteal": "Luteal",
-
   "insightPeriodDay": "Period Day {day}",
   "@insightPeriodDay": {
-    "placeholders": {"day": {"type": "int"}}
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
   },
   "insightPeriodSub": "Rest, hydrate, and log flow changes anytime. Next ovulation est. {date}.",
   "@insightPeriodSub": {
-    "placeholders": {"date": {"type": "String"}}
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "insightOvulation": "Ovulation Day",
   "insightOvulationTtc": "Peak Fertility · Ovulation Day",
   "insightOvulationSub": "Peak chance day. Predicted next period: {date}.",
   "@insightOvulationSub": {
-    "placeholders": {"date": {"type": "String"}}
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "insightDaysToOvulation": "{days} {days, plural, =1{Day} other{Days}} to Ovulation",
   "@insightDaysToOvulation": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "insightFertileActive": "Fertile Window Active",
   "insightFertileSub": "You are in your fertile window ({start}–{end}).",
   "@insightFertileSub": {
     "placeholders": {
-      "start": {"type": "String"},
-      "end": {"type": "String"}
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
     }
   },
   "insightFertileTtcSub": "Scan LH strips morning & afternoon to catch your surge peak.",
   "insightFollicularSub": "Estimated fertile window opens {date}.",
   "@insightFollicularSub": {
-    "placeholders": {"date": {"type": "String"}}
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "insightPeriodInDays": "Period in {days} {days, plural, =1{Day} other{Days}}",
   "@insightPeriodInDays": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "insightPeriodExpectedSoon": "Period Expected Soon",
   "insightLutealSub": "Cycle average: {cycle}d · Period avg: {period}d.",
   "@insightLutealSub": {
     "placeholders": {
-      "cycle": {"type": "int"},
-      "period": {"type": "int"}
+      "cycle": {
+        "type": "int"
+      },
+      "period": {
+        "type": "int"
+      }
     }
   },
   "irregularBadge": "Irregular",
   "irregularBufferNote": "{note} · Fertile buffer widened (±1d)",
   "@irregularBufferNote": {
-    "placeholders": {"note": {"type": "String"}}
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
   },
   "ovSourceConfirmed": "Ovulation confirmed by Peak LH + BBT shift",
   "ovSourceLh": "Adjusted from Peak LH strip",
@@ -112,57 +155,63 @@
   "ovSourcePredicted": "Rolling avg: {cycle}d cycle · {period}d period",
   "@ovSourcePredicted": {
     "placeholders": {
-      "cycle": {"type": "int"},
-      "period": {"type": "int"}
+      "cycle": {
+        "type": "int"
+      },
+      "period": {
+        "type": "int"
+      }
     }
   },
-
   "nowWhatHeader": "Now What?",
   "whatDoesThisMean": "What does this mean? →",
   "learnMoreHormones": "What your hormones are doing",
   "learnMoreSymptoms": "Why common symptoms happen",
   "learnMoreNormal": "What's typical & normal",
   "gotItButton": "Got it",
-
   "phasePeriodSummary": "Your uterus is shedding its lining and hormone levels are at their calmest baseline.",
   "phasePeriodTip1": "Prioritize warm drinks, iron-rich foods, and gentle movement.",
   "phasePeriodTip2": "Log flow intensity daily so Luna refines your usual period length.",
   "phasePeriodHormones": "Estrogen and progesterone dip low at the start of Cycle Day 1, triggering bleeding. By days 3–5, FSH quietly nudges new follicles to begin growing.",
   "phasePeriodSymptoms": "Mild prostaglandins cause uterine contractions (cramps), lower backache, or fatigue, especially during the heaviest first 1–2 days.",
   "phasePeriodNormal": "Periods typically last 2–7 days with heavier flow early on and lighter spotting as they wrap up. Severe pain that disrupts daily life is worth checking with a clinician.",
-
   "phaseFollicularSummary": "Rising estrogen helps your energy, focus, and mood bounce back cleanly after your period.",
   "phaseFollicularTip1": "Great window for higher-intensity workouts, planning, and socializing.",
   "phaseFollicularTip2": "Watch cervical mucus shift from dry toward creamy or watery.",
   "phaseFollicularHormones": "Estrogen climbs steadily to rebuild the uterine lining while FSH matures a dominant follicle inside the ovary.",
   "phaseFollicularSymptoms": "Skin often clears and bloating eases. You may feel lighter, more rested, and notice growing hydration.",
   "phaseFollicularNormal": "The follicular phase varies most from person to person (typically 10–20 days), which is why cycle lengths shift when life changes.",
-
   "phaseOvulationSummary": "Estrogen peaks and an LH surge signals your ovary to release an egg—your most fertile days.",
   "phaseOvulationTip1": "In TTC mode, scan LH strips 1–2 times daily to catch the surge peak.",
   "phaseOvulationTip2": "Log watery or egg-white cervical mucus to confirm fertile timing.",
   "phaseOvulationHormones": "Peak estrogen triggers a sharp luteinizing hormone (LH) spike, releasing an egg roughly 24–36 hours later.",
   "phaseOvulationSymptoms": "Higher libido, clearer stretchy mucus, tender breasts, or a brief one-sided twinge (mittelschmerz) can show up.",
   "phaseOvulationNormal": "The egg stays viable for about 12–24 hours, while sperm can live up to 5 days—making the 5 days before plus ovulation day your fertile window.",
-
   "phaseLutealSummary": "Progesterone rises to support calm rest and steadier temperatures before the next cycle.",
   "phaseLutealTip1": "Favor steady meals, magnesium-rich snacks, and consistent bedtime.",
   "phaseLutealTip2": "Track cramps, headaches, or mood shifts to spot pre-period patterns.",
   "phaseLutealHormones": "After ovulation, the follicle forms the corpus luteum and releases progesterone, raising resting body temperature (BBT) slightly.",
   "phaseLutealSymptoms": "Bloating, cravings, breast tenderness, and mood sensitivity appear as progesterone climbs and then drops if no pregnancy begins.",
   "phaseLutealNormal": "A healthy luteal phase is typically 10–16 days and fairly consistent per person. Tracking BBT reveals the post-ovulation thermal shift.",
-
   "quickActions": "Quick Actions",
   "logPeriod": "Log Period",
   "startPeriodSubtitle": "Start period · marks {days} usual days",
   "@startPeriodSubtitle": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "activePeriodTitle": "Period · Day {day} of {total}",
   "@activePeriodTitle": {
     "placeholders": {
-      "day": {"type": "int"},
-      "total": {"type": "int"}
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "activePeriodTapHint": "Tap to log today's flow & symptoms",
@@ -171,8 +220,12 @@
   "stillBleedingSubtitle": "Adds just {date} (Day {day})",
   "@stillBleedingSubtitle": {
     "placeholders": {
-      "date": {"type": "String"},
-      "day": {"type": "int"}
+      "date": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
     }
   },
   "scanLhShort": "Scan LH",
@@ -181,7 +234,11 @@
   "autoTcRatio": "Auto T/C",
   "lastTc": "Last {ratio}",
   "@lastTc": {
-    "placeholders": {"ratio": {"type": "String"}}
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
   },
   "morningTemp": "Morning temp",
   "editEntries": "Edit entries",
@@ -189,66 +246,103 @@
   "intimacyNotes": "Intimacy & Notes",
   "loggedIntimacy": "Logged: {label}",
   "@loggedIntimacy": {
-    "placeholders": {"label": {"type": "String"}}
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
   },
   "tapToLogIntimacy": "Tap to log intimacy for {date}",
   "@tapToLogIntimacy": {
-    "placeholders": {"date": {"type": "String"}}
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "latestLhStrip": "Latest LH Strip · {tag}",
   "@latestLhStrip": {
-    "placeholders": {"tag": {"type": "String"}}
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
   },
   "latestLhStripSub": "T/C {ratio} on {date}",
   "@latestLhStripSub": {
     "placeholders": {
-      "ratio": {"type": "String"},
-      "date": {"type": "String"}
+      "ratio": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "compare": "Compare",
-
   "timerChipLabel": "Timer",
   "timerActiveLabel": "Timer · {remaining}",
   "@timerActiveLabel": {
-    "placeholders": {"remaining": {"type": "String"}}
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
   },
   "timerSheetTitle": "Product Change Timer",
   "timerSheetSubtitle": "Private local notification to change your pad, tampon, or cup.",
   "timerHoursOption": "{hours} hours",
   "@timerHoursOption": {
-    "placeholders": {"hours": {"type": "int"}}
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   },
   "timerCancel": "Cancel active timer",
   "timerStartedSnack": "Reminder set for {hours}h from now.",
   "@timerStartedSnack": {
-    "placeholders": {"hours": {"type": "int"}}
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   },
   "timerCanceledSnack": "Product change timer canceled.",
   "timerNotifTitle": "Luna · Time to refresh",
   "timerNotifBody": "Friendly reminder: it has been {hours} hours—check or change your pad, tampon, or cup.",
   "@timerNotifBody": {
-    "placeholders": {"hours": {"type": "int"}}
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   },
-
   "restockNotifTitle": "Luna · Restock your bag",
   "restockNotifBody": "Period likely in 2 days — keep supplies handy.",
   "periodNotifTitle": "Luna · Period reminder",
   "periodNotifBody": "Your period is estimated to start in {days} days.",
   "@periodNotifBody": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "fertileNotifTitle": "Luna · Fertile window",
   "fertileNotifBody": "Your estimated fertile window begins today.",
   "bbtNotifTitle": "Luna · Morning BBT check",
   "bbtNotifBody": "Log your basal body temperature before getting out of bed.",
-
   "chartsTitle": "Charts & Trends",
   "chartsSubtitle": "BBT shift, LH surge & cycle history",
   "bbtLhOverlay": "BBT + LH Overlay",
   "coverlineDetected": "Coverline {temp} · Shift detected",
   "@coverlineDetected": {
-    "placeholders": {"temp": {"type": "String"}}
+    "placeholders": {
+      "temp": {
+        "type": "String"
+      }
+    }
   },
   "coverlineHint": "3-over-6 rule detects thermal shift automatically",
   "keyCoverlineShift": "Coverline / Shift",
@@ -261,7 +355,11 @@
   "regularLabel": "Regular",
   "lutealApprox": "Luteal ~{days}d",
   "@lutealApprox": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "cycleHistoryTitle": "Cycle Length & Period History",
   "cycleHistorySubtitle": "Shaded band marks typical 21–35 day range. \"!\" flags irregular cycles.",
@@ -269,46 +367,75 @@
   "cycleFlowSummary": "{cycle}d · {period}d flow",
   "@cycleFlowSummary": {
     "placeholders": {
-      "cycle": {"type": "int"},
-      "period": {"type": "int"}
+      "cycle": {
+        "type": "int"
+      },
+      "period": {
+        "type": "int"
+      }
     }
   },
-
   "cyclePatternsTitle": "Cycle Patterns",
   "cyclePatternsEmpty": "Keep logging daily symptoms across a couple of cycles and Luna will highlight gentle patterns here.",
   "patternPrePeriod": "{symptoms} often appear 1–2 days before your period ({count} of {total} cycles).",
   "@patternPrePeriod": {
     "placeholders": {
-      "symptoms": {"type": "String"},
-      "count": {"type": "int"},
-      "total": {"type": "int"}
+      "symptoms": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "patternPeriodLength": "Your period typically lasts {days} days across recent cycles.",
   "@patternPeriodLength": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "patternOvulationTiming": "Your fertile signs tend to cluster around Cycle Day {day}.",
   "@patternOvulationTiming": {
-    "placeholders": {"day": {"type": "int"}}
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
   },
   "patternSteady": "Your recent cycle lengths have stayed steady around {days} days.",
   "@patternSteady": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "reflectionTitle": "Why is this different?",
   "reflectionPrompt": "This cycle ({actual}d) looks different from your usual {usual}-day pattern — could stress, travel, sleep changes, or illness be a factor?",
   "@reflectionPrompt": {
     "placeholders": {
-      "actual": {"type": "int"},
-      "usual": {"type": "int"}
+      "actual": {
+        "type": "int"
+      },
+      "usual": {
+        "type": "int"
+      }
     }
   },
   "reflectionPeriodPrompt": "This period ({actual}d) looks different from your usual {usual}-day pattern — could stress, travel, sleep changes, or illness be a factor?",
   "@reflectionPeriodPrompt": {
     "placeholders": {
-      "actual": {"type": "int"},
-      "usual": {"type": "int"}
+      "actual": {
+        "type": "int"
+      },
+      "usual": {
+        "type": "int"
+      }
     }
   },
   "reflectionTagStress": "Stress",
@@ -317,13 +444,11 @@
   "reflectionTagIllness": "Illness",
   "reflectionTagRoutine": "Routine shift",
   "reflectionSaved": "Saved to this cycle's note",
-
   "calendarTitle": "Calendar",
   "calendarEditHint": "Tap days to add or remove period dates",
   "calendarViewHint": "Tap any day to view or edit logs",
   "editPeriod": "Edit Period",
   "done": "Done",
-
   "testsTitle": "LH Strip Scanner",
   "testsSubtitle": "100% on-device T/C pixel-intensity analyzer · Low / High / Peak",
   "alignStripHint": "Align horizontal strip inside the frame",
@@ -333,11 +458,14 @@
   "stripGalleryTitle": "Strip Comparison Gallery",
   "savedCount": "{count} saved",
   "@savedCount": {
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "noLhTests": "No LH tests yet",
   "noLhTestsSub": "Low (<0.50) · High (0.50–0.99) · Peak (≥1.00)\nA Peak test automatically updates your ovulation day.",
-
   "settingsTitle": "Settings",
   "settingsSubtitle": "Personalize language, themes, privacy & reminders",
   "profileAndMode": "Profile & Mode",
@@ -357,7 +485,11 @@
   "lutealPhaseLabel": "Luteal phase",
   "daysUnit": "{days} days",
   "@daysUnit": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "privacyTitle": "Privacy & App Lock",
   "pinEnabled": "PIN Lock enabled",
@@ -373,21 +505,32 @@
   "reminderPeriodTitle": "Upcoming Period",
   "reminderPeriodSub": "{days} days before estimated start",
   "@reminderPeriodSub": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "reminderFertileTitle": "Fertile Window Start",
   "reminderFertileSub": "Alert when fertile window begins",
   "reminderBbtTitle": "Daily BBT Logging",
   "reminderBbtSub": "Every morning at {time}",
   "@reminderBbtSub": {
-    "placeholders": {"time": {"type": "String"}}
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "changeTime": "Change time ({time})",
   "@changeTime": {
-    "placeholders": {"time": {"type": "String"}}
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
-  "offlineBadge": "Luna v1.1.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.",
-
+  "offlineBadge": "Luna v1.2.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.",
   "themePinkCoral": "Pink Coral",
   "themePinkCoralSub": "Warm blush & coral rose",
   "themeLavender": "Lavender & White",
@@ -398,7 +541,6 @@
   "themeWarmPeachSub": "Gentle sunset & terracotta",
   "themeMidnightPlum": "Midnight Plum",
   "themeMidnightPlumSub": "OLED dark with vibrant chart colors",
-
   "cancel": "Cancel",
   "save": "Save",
   "saveLog": "Save Log",
@@ -412,24 +554,87 @@
   "intimacy": "Intimacy",
   "notes": "Notes",
   "notesHint": "Add a private note (stored only on this device)...",
-
   "pregTrimester": "Trimester {num}",
   "@pregTrimester": {
-    "placeholders": {"num": {"type": "int"}}
+    "placeholders": {
+      "num": {
+        "type": "int"
+      }
+    }
   },
   "pregDaysLeft": "{days}d left",
   "@pregDaysLeft": {
-    "placeholders": {"days": {"type": "int"}}
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "pregDueDateLine": "Estimated due date: {date}",
   "@pregDueDateLine": {
-    "placeholders": {"date": {"type": "String"}}
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "pregCalendarSub": "Due {date}",
   "@pregCalendarSub": {
-    "placeholders": {"date": {"type": "String"}}
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "pregDueDateAction": "Due Date",
   "pregUpdateInSettings": "Update in Settings",
-  "logToday": "Log today"
+  "logToday": "Log today",
+  "backupTitle": "Backup & Restore",
+  "backupSubtitle": "Save or restore a local JSON copy on this device",
+  "lastBackedUp": "Last backed up: {date}",
+  "@lastBackedUp": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lastBackedUpNever": "Last backed up: Never",
+  "backupOverdueBadge": "No backup exported in 30+ days. Save a local copy to keep your data safe.",
+  "dismiss": "Dismiss",
+  "exportBackup": "Export Backup",
+  "restoreBackup": "Restore Backup",
+  "backupExportedSnack": "Backup file ready to save locally.",
+  "backupExportFailedSnack": "Could not export backup. Please try again.",
+  "backupInvalidSnack": "Invalid backup file: {reason}",
+  "@backupInvalidSnack": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreConfirmTitle": "Restore Backup?",
+  "restoreConfirmBody": "This will restore {cycles} {cycles, plural, =1{cycle} other{cycles}} and {logs} {logs, plural, =1{log} other{logs}}, replacing your current data on this device.",
+  "@restoreConfirmBody": {
+    "placeholders": {
+      "cycles": {
+        "type": "int"
+      },
+      "logs": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreAction": "Restore",
+  "restoreSuccessSnack": "Backup restored successfully.",
+  "restoreFailedSnack": "Could not restore backup. Your existing data is safe.",
+  "storageSaveFailedSnack": "Could not save changes. Reverted to previous state.",
+  "emptyHomeBody": "Log your first period to unlock cycle predictions and fertile windows.",
+  "emptyCalendarBody": "Log your first period to see predictions and fertile days on your calendar.",
+  "emptyBbtLhBody": "Log morning BBT or scan an LH strip to chart your curve here.",
+  "emptyHistoryBody": "Log at least two periods to unlock cycle length and duration trends.",
+  "emptyPatternsAction": "Open Daily Logs",
+  "emptyTestsBody": "Scan your first LH strip to track your surge and refine ovulation.",
+  "scanFirstLhStrip": "Scan First Strip"
 }

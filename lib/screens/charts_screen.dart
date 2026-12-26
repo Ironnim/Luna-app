@@ -7,6 +7,7 @@ import '../theme/luna_theme.dart';
 import '../widgets/bbt_lh_chart_painter.dart';
 import '../widgets/cycle_history_painter.dart';
 import '../widgets/daily_log_sheet.dart';
+import '../widgets/luna_empty_state.dart';
 import '../widgets/luna_motion.dart';
 
 class ChartsScreen extends StatelessWidget {
@@ -78,7 +79,15 @@ class ChartsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           // Cycle Patterns card (compact progressive insight)
-          _CyclePatternsCard(palette: palette, patterns: patterns),
+          _CyclePatternsCard(
+            palette: palette,
+            patterns: patterns,
+            onOpenLogs: () => showDailyLogSheet(
+              context,
+              state: state,
+              date: state.selectedDate,
+            ),
+          ),
           if (deviation != null) ...[
             const SizedBox(height: 14),
             _DeviationReflectionCard(
@@ -135,6 +144,12 @@ class ChartsScreen extends StatelessWidget {
                   dailyLogs: state.dailyLogs,
                   lhTests: state.lhTests,
                   tempUnit: unit,
+                  onLogBbt: () => showDailyLogSheet(
+                    context,
+                    state: state,
+                    date: state.selectedDate,
+                    focusBbt: true,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -220,6 +235,9 @@ class ChartsScreen extends StatelessWidget {
                 CycleHistoryChart(
                   palette: palette,
                   cycles: pred.historicalCycles,
+                  onLogPeriod: state.periodDays.isEmpty
+                      ? () => state.startNewPeriod(state.selectedDate)
+                      : null,
                 ),
               ],
             ),
@@ -279,9 +297,14 @@ class ChartsScreen extends StatelessWidget {
 }
 
 class _CyclePatternsCard extends StatelessWidget {
-  const _CyclePatternsCard({required this.palette, required this.patterns});
+  const _CyclePatternsCard({
+    required this.palette,
+    required this.patterns,
+    this.onOpenLogs,
+  });
   final LunaPalette palette;
   final List<CyclePattern> patterns;
+  final VoidCallback? onOpenLogs;
 
   @override
   Widget build(BuildContext context) {
@@ -320,9 +343,15 @@ class _CyclePatternsCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (patterns.isEmpty)
-            Text(
-              l10n.cyclePatternsEmpty,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.4),
+            LunaEmptyState(
+              key: const ValueKey('charts-patterns-empty'),
+              palette: palette,
+              icon: Icons.auto_awesome_outlined,
+              accentColor: LunaChartColors.fertileWindow,
+              message: l10n.cyclePatternsEmpty,
+              actionLabel: onOpenLogs != null ? l10n.emptyPatternsAction : null,
+              onAction: onOpenLogs,
+              compact: true,
             )
           else
             ...patterns.asMap().entries.map((entry) {

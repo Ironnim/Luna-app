@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Luna v1.1.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
+      'Luna v1.2.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
 
   @override
   String get themePinkCoral => 'Pink Coral';
@@ -872,4 +872,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logToday => 'Log today';
+
+  @override
+  String get backupTitle => 'Backup & Restore';
+
+  @override
+  String get backupSubtitle =>
+      'Save or restore a local JSON copy on this device';
+
+  @override
+  String lastBackedUp(String date) {
+    return 'Last backed up: $date';
+  }
+
+  @override
+  String get lastBackedUpNever => 'Last backed up: Never';
+
+  @override
+  String get backupOverdueBadge =>
+      'No backup exported in 30+ days. Save a local copy to keep your data safe.';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get exportBackup => 'Export Backup';
+
+  @override
+  String get restoreBackup => 'Restore Backup';
+
+  @override
+  String get backupExportedSnack => 'Backup file ready to save locally.';
+
+  @override
+  String get backupExportFailedSnack =>
+      'Could not export backup. Please try again.';
+
+  @override
+  String backupInvalidSnack(String reason) {
+    return 'Invalid backup file: $reason';
+  }
+
+  @override
+  String get restoreConfirmTitle => 'Restore Backup?';
+
+  @override
+  String restoreConfirmBody(int cycles, int logs) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: 'cycles',
+      one: 'cycle',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      logs,
+      locale: localeName,
+      other: 'logs',
+      one: 'log',
+    );
+    return 'This will restore $cycles $_temp0 and $logs $_temp1, replacing your current data on this device.';
+  }
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreSuccessSnack => 'Backup restored successfully.';
+
+  @override
+  String get restoreFailedSnack =>
+      'Could not restore backup. Your existing data is safe.';
+
+  @override
+  String get storageSaveFailedSnack =>
+      'Could not save changes. Reverted to previous state.';
+
+  @override
+  String get emptyHomeBody =>
+      'Log your first period to unlock cycle predictions and fertile windows.';
+
+  @override
+  String get emptyCalendarBody =>
+      'Log your first period to see predictions and fertile days on your calendar.';
+
+  @override
+  String get emptyBbtLhBody =>
+      'Log morning BBT or scan an LH strip to chart your curve here.';
+
+  @override
+  String get emptyHistoryBody =>
+      'Log at least two periods to unlock cycle length and duration trends.';
+
+  @override
+  String get emptyPatternsAction => 'Open Daily Logs';
+
+  @override
+  String get emptyTestsBody =>
+      'Scan your first LH strip to track your surge and refine ovulation.';
+
+  @override
+  String get scanFirstLhStrip => 'Scan First Strip';
 }

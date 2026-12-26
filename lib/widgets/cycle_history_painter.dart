@@ -1,30 +1,39 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../l10n/l10n_helpers.dart';
 import '../services/cycle_engine.dart';
 import '../theme/luna_theme.dart';
+import 'luna_empty_state.dart';
 
 class CycleHistoryChart extends StatelessWidget {
   const CycleHistoryChart({
     super.key,
     required this.palette,
     required this.cycles,
+    this.onLogPeriod,
   });
 
   final LunaPalette palette;
   final List<HistoricalCycle> cycles;
+  final VoidCallback? onLogPeriod;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     if (cycles.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 28),
-        child: Center(
-          child: Text(
-            'Log at least two periods to view cycle length & period duration trends.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+      return SizedBox(
+        height: 196,
+        width: double.infinity,
+        child: LunaEmptyState(
+          key: const ValueKey('charts-history-empty'),
+          palette: palette,
+          icon: Icons.bar_chart_rounded,
+          accentColor: LunaChartColors.ovulationLh,
+          message: l10n.emptyHistoryBody,
+          actionLabel: onLogPeriod != null ? l10n.logPeriod : null,
+          onAction: onLogPeriod,
+          compact: true,
         ),
       );
     }

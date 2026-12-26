@@ -391,6 +391,8 @@ class UserProfile {
     this.reminderBbtMinute = 0,
     this.productTimerEndIso,
     this.productTimerHours,
+    this.lastBackupAtIso,
+    this.backupReminderDismissedAtIso,
   });
 
   final String displayName;
@@ -417,6 +419,8 @@ class UserProfile {
   final int reminderBbtMinute;
   final String? productTimerEndIso;
   final int? productTimerHours;
+  final String? lastBackupAtIso;
+  final String? backupReminderDismissedAtIso;
 
   bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
 
@@ -429,6 +433,35 @@ class UserProfile {
     final end = productTimerEnd;
     return end != null && end.isAfter(DateTime.now());
   }
+
+  DateTime? get lastBackupAt {
+    if (lastBackupAtIso == null || lastBackupAtIso!.isEmpty) return null;
+    return DateTime.tryParse(lastBackupAtIso!);
+  }
+
+  DateTime? get backupReminderDismissedAt {
+    if (backupReminderDismissedAtIso == null ||
+        backupReminderDismissedAtIso!.isEmpty) {
+      return null;
+    }
+    return DateTime.tryParse(backupReminderDismissedAtIso!);
+  }
+
+  /// True when no backup has been exported in 30+ days and the gentle reminder
+  /// has not been dismissed within the last 30 days.
+  bool isBackupOverdueAt(DateTime now) {
+    final last = lastBackupAt;
+    if (last != null && now.difference(last).inDays < 30) {
+      return false;
+    }
+    final dismissed = backupReminderDismissedAt;
+    if (dismissed != null && now.difference(dismissed).inDays < 30) {
+      return false;
+    }
+    return true;
+  }
+
+  bool get isBackupOverdue => isBackupOverdueAt(DateTime.now());
 
   UserProfile copyWith({
     String? displayName,
@@ -459,6 +492,10 @@ class UserProfile {
     String? productTimerEndIso,
     int? productTimerHours,
     bool clearProductTimer = false,
+    String? lastBackupAtIso,
+    bool clearLastBackupAt = false,
+    String? backupReminderDismissedAtIso,
+    bool clearBackupReminderDismissedAt = false,
   }) {
     return UserProfile(
       displayName: displayName ?? this.displayName,
@@ -493,6 +530,12 @@ class UserProfile {
       productTimerHours: clearProductTimer
           ? null
           : (productTimerHours ?? this.productTimerHours),
+      lastBackupAtIso: clearLastBackupAt
+          ? null
+          : (lastBackupAtIso ?? this.lastBackupAtIso),
+      backupReminderDismissedAtIso: clearBackupReminderDismissedAt
+          ? null
+          : (backupReminderDismissedAtIso ?? this.backupReminderDismissedAtIso),
     );
   }
 
@@ -522,6 +565,8 @@ class UserProfile {
     'reminder_bbt_minute': reminderBbtMinute,
     'product_timer_end_iso': productTimerEndIso,
     'product_timer_hours': productTimerHours,
+    'last_backup_at_iso': lastBackupAtIso,
+    'backup_reminder_dismissed_at_iso': backupReminderDismissedAtIso,
   };
 
   factory UserProfile.fromMap(Map<String, Object?> map) {
@@ -561,6 +606,9 @@ class UserProfile {
       reminderBbtMinute: (map['reminder_bbt_minute'] as int?) ?? 0,
       productTimerEndIso: map['product_timer_end_iso'] as String?,
       productTimerHours: map['product_timer_hours'] as int?,
+      lastBackupAtIso: map['last_backup_at_iso'] as String?,
+      backupReminderDismissedAtIso:
+          map['backup_reminder_dismissed_at_iso'] as String?,
     );
   }
 

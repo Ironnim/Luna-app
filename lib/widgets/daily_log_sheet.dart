@@ -16,12 +16,7 @@ Future<void> showDailyLogSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 420),
-      reverseDuration: Duration(milliseconds: 240),
-      curve: Curves.easeOutBack,
-      reverseCurve: Curves.easeInCubic,
-    ),
+    sheetAnimationStyle: lunaSheetAnimationStyle(context),
     backgroundColor: state.palette.surface,
     builder: (ctx) => _DailyLogSheetBody(
       state: state,

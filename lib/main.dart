@@ -10,6 +10,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/tests_screen.dart';
 import 'widgets/lock_screen.dart';
+import 'widgets/luna_empty_state.dart';
 import 'widgets/luna_motion.dart';
 
 void main() {
@@ -67,7 +68,7 @@ class _LunaAppState extends State<LunaApp> with WidgetsBindingObserver {
           localizationsDelegates: lunaLocalizationsDelegates,
           scrollBehavior: const LunaScrollBehavior(),
           theme: palette.toThemeData(),
-          themeAnimationDuration: const Duration(milliseconds: 360),
+          themeAnimationDuration: const Duration(milliseconds: 220),
           themeAnimationCurve: Curves.easeOutCubic,
           home: Builder(
             builder: (localizedCtx) {
@@ -79,16 +80,13 @@ class _LunaAppState extends State<LunaApp> with WidgetsBindingObserver {
                 ),
               );
               return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 420),
+                duration: lunaDuration(localizedCtx, 200),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
                 child: !_state.loaded
-                    ? Scaffold(
+                    ? LunaColdStartSkeleton(
                         key: const ValueKey('loading'),
-                        backgroundColor: palette.background,
-                        body: Center(
-                          child: CircularProgressIndicator(color: palette.primary),
-                        ),
+                        palette: palette,
                       )
                     : _state.locked
                         ? LunaLockScreen(
@@ -123,6 +121,31 @@ class _LunaShell extends StatefulWidget {
 
 class _LunaShellState extends State<_LunaShell> {
   int _tab = 0;
+  int _seenErrorId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _seenErrorId = widget.state.lastStorageError?.id ?? 0;
+    widget.state.addListener(_onStateChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_onStateChanged);
+    super.dispose();
+  }
+
+  void _onStateChanged() {
+    final err = widget.state.lastStorageError;
+    if (err != null && err.id != _seenErrorId && mounted) {
+      _seenErrorId = err.id;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(
+        SnackBar(content: Text(context.l10n.storageSaveFailedSnack)),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +168,7 @@ class _LunaShellState extends State<_LunaShell> {
       body: LunaAmbientBackground(
         palette: palette,
         child: LunaFadeSlideSwitcher(
-          duration: const Duration(milliseconds: 340),
+          duration: lunaDuration(context, 200),
           child: activeScreen,
         ),
       ),

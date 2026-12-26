@@ -1371,7 +1371,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineBadge.
   ///
   /// In en, this message translates to:
-  /// **'Luna v1.1.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.'**
+  /// **'Luna v1.2.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.'**
   String get offlineBadge;
 
   /// No description provided for @themePinkCoral.
@@ -1553,6 +1553,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log today'**
   String get logToday;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Restore'**
+  String get backupTitle;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or restore a local JSON copy on this device'**
+  String get backupSubtitle;
+
+  /// No description provided for @lastBackedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backed up: {date}'**
+  String lastBackedUp(String date);
+
+  /// No description provided for @lastBackedUpNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backed up: Never'**
+  String get lastBackedUpNever;
+
+  /// No description provided for @backupOverdueBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup exported in 30+ days. Save a local copy to keep your data safe.'**
+  String get backupOverdueBadge;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Backup'**
+  String get exportBackup;
+
+  /// No description provided for @restoreBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Backup'**
+  String get restoreBackup;
+
+  /// No description provided for @backupExportedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file ready to save locally.'**
+  String get backupExportedSnack;
+
+  /// No description provided for @backupExportFailedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export backup. Please try again.'**
+  String get backupExportFailedSnack;
+
+  /// No description provided for @backupInvalidSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid backup file: {reason}'**
+  String backupInvalidSnack(String reason);
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Backup?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will restore {cycles} {cycles, plural, =1{cycle} other{cycles}} and {logs} {logs, plural, =1{log} other{logs}}, replacing your current data on this device.'**
+  String restoreConfirmBody(int cycles, int logs);
+
+  /// No description provided for @restoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreAction;
+
+  /// No description provided for @restoreSuccessSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored successfully.'**
+  String get restoreSuccessSnack;
+
+  /// No description provided for @restoreFailedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore backup. Your existing data is safe.'**
+  String get restoreFailedSnack;
+
+  /// No description provided for @storageSaveFailedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save changes. Reverted to previous state.'**
+  String get storageSaveFailedSnack;
+
+  /// No description provided for @emptyHomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your first period to unlock cycle predictions and fertile windows.'**
+  String get emptyHomeBody;
+
+  /// No description provided for @emptyCalendarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your first period to see predictions and fertile days on your calendar.'**
+  String get emptyCalendarBody;
+
+  /// No description provided for @emptyBbtLhBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log morning BBT or scan an LH strip to chart your curve here.'**
+  String get emptyBbtLhBody;
+
+  /// No description provided for @emptyHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log at least two periods to unlock cycle length and duration trends.'**
+  String get emptyHistoryBody;
+
+  /// No description provided for @emptyPatternsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Daily Logs'**
+  String get emptyPatternsAction;
+
+  /// No description provided for @emptyTestsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan your first LH strip to track your surge and refine ovulation.'**
+  String get emptyTestsBody;
+
+  /// No description provided for @scanFirstLhStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan First Strip'**
+  String get scanFirstLhStrip;
 }
 
 class _AppLocalizationsDelegate

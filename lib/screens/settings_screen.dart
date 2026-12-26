@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
+import '../services/backup_service.dart';
 import '../services/notification_service.dart';
 import '../services/security_service.dart';
 import '../theme/luna_theme.dart';
@@ -9,8 +10,112 @@ import '../widgets/luna_motion.dart';
 import '../widgets/mode_switcher.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.state});
+  const SettingsScreen({
+    super.key,
+    required this.state,
+    this.onExportBackup,
+    this.onPickBackupJson,
+  });
+
   final AppState state;
+
+  /// Optional test seams allowing headless widget tests to exercise Backup &
+  /// Restore dialogs without native share-sheet or file-picker channels.
+  final Future<bool> Function(String jsonContent)? onExportBackup;
+  final Future<String?> Function()? onPickBackupJson;
+
+  Future<void> _exportBackup(BuildContext context) async {
+    final l10n = context.l10n;
+    try {
+      final jsonStr = state.exportBackupJson();
+      final exported = onExportBackup != null
+          ? await onExportBackup!(jsonStr)
+          : await BackupService.exportViaShareSheet(jsonStr);
+      if (exported) {
+        await state.markBackupExported();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.backupExportedSnack)),
+          );
+        }
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.backupExportFailedSnack)),
+        );
+      }
+    }
+  }
+
+  Future<void> _restoreBackup(BuildContext context) async {
+    final l10n = context.l10n;
+    String? rawJson;
+    try {
+      rawJson = onPickBackupJson != null
+          ? await onPickBackupJson!()
+          : await BackupService.pickBackupFileJson();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.backupInvalidSnack('$e'))),
+        );
+      }
+      return;
+    }
+    if (rawJson == null || !context.mounted) return;
+
+    LunaBackupData parsed;
+    try {
+      parsed = BackupService.parseAndValidate(
+        rawJson,
+        preserveSecurityFrom: state.profile,
+      );
+    } on BackupValidationException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.backupInvalidSnack(e.message))),
+        );
+      }
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('restore-confirm-dialog'),
+        title: Text(l10n.restoreConfirmTitle),
+        content: Text(l10n.restoreConfirmBody(parsed.cycleCount, parsed.logCount)),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('restore-confirm-btn'),
+            style: FilledButton.styleFrom(
+              backgroundColor: state.palette.primary,
+              foregroundColor: state.palette.onPrimary,
+              minimumSize: const Size(0, 48),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.restoreAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final ok = await state.restoreBackup(parsed);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ok ? l10n.restoreSuccessSnack : l10n.restoreFailedSnack),
+        ),
+      );
+    }
+  }
 
   Future<void> _editName(BuildContext context) async {
     final l10n = context.l10n;
@@ -560,6 +665,152 @@ class SettingsScreen extends StatelessWidget {
                       label: Text(l10n.changeTime(bbtTimeStr)),
                     ),
                   ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Local Backup & Restore
+          LunaCard(
+            key: const ValueKey('backup-restore-card'),
+            palette: palette,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.backup_rounded, color: palette.primaryInk, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.backupTitle,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.backupSubtitle,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  p.lastBackupAt != null
+                      ? l10n.lastBackedUp(
+                          formatLocalizedDate(
+                            p.lastBackupAt!.toLocal(),
+                            'MMM d, yyyy',
+                            l10n.localeName,
+                          ),
+                        )
+                      : l10n.lastBackedUpNever,
+                  key: const ValueKey('last-backup-label'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textSecondary,
+                      ),
+                ),
+                if (p.isBackupOverdue) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const ValueKey('backup-overdue-badge'),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                    decoration: BoxDecoration(
+                      color: LunaChartColors.progesterone.withValues(
+                        alpha: palette.brightness == Brightness.dark ? 0.16 : 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: LunaChartColors.progesterone.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: LunaChartColors.progesteroneInk(palette.brightness),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.backupOverdueBadge,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontSize: 12,
+                                  height: 1.3,
+                                  color: palette.textPrimary,
+                                ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('backup-overdue-dismiss-btn'),
+                          tooltip: l10n.dismiss,
+                          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: palette.textSecondary,
+                          ),
+                          onPressed: state.dismissBackupReminder,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('export-backup-btn'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: palette.primary,
+                          foregroundColor: palette.onPrimary,
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () => _exportBackup(context),
+                        icon: const Icon(Icons.upload_file_rounded, size: 18),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l10n.exportBackup,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('restore-backup-btn'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.primaryInk,
+                          side: BorderSide(color: palette.primaryInk.withValues(alpha: 0.6)),
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () => _restoreBackup(context),
+                        icon: const Icon(Icons.restore_rounded, size: 18),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l10n.restoreBackup,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

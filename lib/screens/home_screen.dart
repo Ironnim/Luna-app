@@ -108,25 +108,25 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           LunaFadeSlideSwitcher(
-            duration: const Duration(milliseconds: 360),
+            duration: lunaDuration(context, 220),
             child: Column(
               key: ValueKey(mode),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: mode == AppMode.pregnancy
                   ? [
                       LunaPopIn(
-                        delayMs: 80,
+                        delayMs: 30,
                         child: _PregnancyHeroCard(palette: palette, status: preg),
                       ),
                       const SizedBox(height: 14),
                       LunaPopIn(
-                        delayMs: 140,
+                        delayMs: 60,
                         child: _PregnancyInsightCard(palette: palette, status: preg),
                       ),
                     ]
                   : [
                       LunaPopIn(
-                        delayMs: 70,
+                        delayMs: 25,
                         child: _WeekStripCard(
                           palette: palette,
                           prediction: pred,
@@ -137,33 +137,37 @@ class HomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       LunaPopIn(
-                        delayMs: 110,
+                        delayMs: 50,
                         child: HormoneCurveCard(
                           palette: palette,
                           prediction: pred,
                           activeDate: activeDate,
                           mode: mode,
+                          hasLoggedPeriods: state.periodDays.isNotEmpty,
+                          onLogFirstPeriod: () => state.startNewPeriod(activeDate),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      LunaPopIn(
-                        delayMs: 150,
-                        child: _NowWhatPhaseCard(
-                          palette: palette,
-                          phase: pred.phaseFor(activeDate),
+                      if (state.periodDays.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        LunaPopIn(
+                          delayMs: 75,
+                          child: _NowWhatPhaseCard(
+                            palette: palette,
+                            phase: pred.phaseFor(activeDate),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 14),
-                      LunaPopIn(
-                        delayMs: 185,
-                        child: _DynamicInsightCard(
-                          palette: palette,
-                          prediction: pred,
-                          activeDate: activeDate,
-                          mode: mode,
-                          latestLh: state.lhTests.isNotEmpty ? state.lhTests.first : null,
+                        const SizedBox(height: 14),
+                        LunaPopIn(
+                          delayMs: 100,
+                          child: _DynamicInsightCard(
+                            palette: palette,
+                            prediction: pred,
+                            activeDate: activeDate,
+                            mode: mode,
+                            latestLh: state.lhTests.isNotEmpty ? state.lhTests.first : null,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
             ),
           ),
@@ -233,69 +237,75 @@ class HomeScreen extends StatelessWidget {
             ),
           ] else ...[
             // Top Row: Full-Width Smart Period Hero Bar (3-state state machine)
-            _SmartPeriodHeroBar(
-              state: state,
-              status: smartPeriod,
-              activeDate: activeDate,
-              onOpenDailyLog: () => showDailyLogSheet(
-                context,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 76),
+              child: _SmartPeriodHeroBar(
                 state: state,
-                date: activeDate,
+                status: smartPeriod,
+                activeDate: activeDate,
+                onOpenDailyLog: () => showDailyLogSheet(
+                  context,
+                  state: state,
+                  date: activeDate,
+                ),
+                onOpenTimerSheet: () => _showProductTimerSheet(context, state),
               ),
-              onOpenTimerSheet: () => _showProductTimerSheet(context, state),
             ),
             const SizedBox(height: 12),
-            // Bottom Row: 3 Equal Compact Tiles side-by-side (zero truncation, zero phantom gap)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _CompactTripleTile(
-                      palette: palette,
-                      icon: Icons.camera_alt_rounded,
-                      color: LunaChartColors.ovulationInk(palette.brightness),
-                      title: l10n.scanLhShort,
-                      subtitle: state.lhTests.isEmpty
-                          ? l10n.autoTcRatio
-                          : l10n.lastTc(state.lhTests.first.tcRatio.toStringAsFixed(2)),
-                      onTap: () => onOpenTab(3),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _CompactTripleTile(
-                      palette: palette,
-                      icon: Icons.thermostat_rounded,
-                      color: LunaChartColors.progesteroneInk(palette.brightness),
-                      title: l10n.logBbtShort,
-                      subtitle: activeLog.bbtCelsius != null
-                          ? state.profile.tempUnit.displayTemp(activeLog.bbtCelsius!)
-                          : l10n.morningTemp,
-                      onTap: () => showDailyLogSheet(
-                        context,
-                        state: state,
-                        date: activeDate,
-                        focusBbt: true,
+            // Bottom Row: 3 Equal Compact Tiles side-by-side (zero truncation, reserved minHeight)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 112),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _CompactTripleTile(
+                        palette: palette,
+                        icon: Icons.camera_alt_rounded,
+                        color: LunaChartColors.ovulationInk(palette.brightness),
+                        title: l10n.scanLhShort,
+                        subtitle: state.lhTests.isEmpty
+                            ? l10n.autoTcRatio
+                            : l10n.lastTc(state.lhTests.first.tcRatio.toStringAsFixed(2)),
+                        onTap: () => onOpenTab(3),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _CompactTripleTile(
-                      palette: palette,
-                      icon: Icons.edit_note_rounded,
-                      color: LunaChartColors.fertileInk(palette.brightness),
-                      title: l10n.dailyLogsShort,
-                      subtitle: activeLog.hasAnyData ? l10n.editEntries : l10n.flowCmMood,
-                      onTap: () => showDailyLogSheet(
-                        context,
-                        state: state,
-                        date: activeDate,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CompactTripleTile(
+                        palette: palette,
+                        icon: Icons.thermostat_rounded,
+                        color: LunaChartColors.progesteroneInk(palette.brightness),
+                        title: l10n.logBbtShort,
+                        subtitle: activeLog.bbtCelsius != null
+                            ? state.profile.tempUnit.displayTemp(activeLog.bbtCelsius!)
+                            : l10n.morningTemp,
+                        onTap: () => showDailyLogSheet(
+                          context,
+                          state: state,
+                          date: activeDate,
+                          focusBbt: true,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CompactTripleTile(
+                        palette: palette,
+                        icon: Icons.edit_note_rounded,
+                        color: LunaChartColors.fertileInk(palette.brightness),
+                        title: l10n.dailyLogsShort,
+                        subtitle: activeLog.hasAnyData ? l10n.editEntries : l10n.flowCmMood,
+                        onTap: () => showDailyLogSheet(
+                          context,
+                          state: state,
+                          date: activeDate,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -701,12 +711,7 @@ Future<void> _showProductTimerSheet(BuildContext context, AppState state) {
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: state.palette.surface,
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 380),
-      reverseDuration: Duration(milliseconds: 220),
-      curve: Curves.easeOutBack,
-      reverseCurve: Curves.easeInCubic,
-    ),
+    sheetAnimationStyle: lunaSheetAnimationStyle(context),
     builder: (ctx) {
       final l10n = ctx.l10n;
       final palette = state.palette;
@@ -909,12 +914,7 @@ class _NowWhatPhaseCard extends StatelessWidget {
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: palette.surface,
-      sheetAnimationStyle: const AnimationStyle(
-        duration: Duration(milliseconds: 400),
-        reverseDuration: Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
-        reverseCurve: Curves.easeInCubic,
-      ),
+      sheetAnimationStyle: lunaSheetAnimationStyle(context),
       builder: (ctx) {
         final sheetL10n = ctx.l10n;
         return DraggableScrollableSheet(

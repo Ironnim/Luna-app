@@ -27,7 +27,22 @@ void main() {
       expect(l10n.startPeriodSubtitle(5), contains('5'));
       expect(l10n.stillBleedingSubtitle('May 6', 6), contains('6'));
       expect(l10n.patternPrePeriod('Cramps', 2, 3), contains('Cramps'));
-      expect(l10n.offlineBadge, contains('v1.1.0'));
+      expect(l10n.offlineBadge, contains('v1.2.0'));
+      expect(l10n.backupTitle, isNotEmpty);
+      expect(l10n.exportBackup, isNotEmpty);
+      expect(l10n.restoreBackup, isNotEmpty);
+      expect(l10n.lastBackedUpNever, isNotEmpty);
+      expect(l10n.lastBackedUp('Dec 26, 2026'), contains('Dec 26, 2026'));
+      expect(l10n.restoreConfirmBody(2, 5), contains('2'));
+      expect(l10n.restoreConfirmBody(2, 5), contains('5'));
+      expect(l10n.backupOverdueBadge, isNotEmpty);
+      expect(l10n.storageSaveFailedSnack, isNotEmpty);
+      expect(l10n.emptyHomeBody, isNotEmpty);
+      expect(l10n.emptyCalendarBody, isNotEmpty);
+      expect(l10n.emptyBbtLhBody, isNotEmpty);
+      expect(l10n.emptyHistoryBody, isNotEmpty);
+      expect(l10n.emptyTestsBody, isNotEmpty);
+      expect(l10n.scanFirstLhStrip, isNotEmpty);
       greetings.add(l10n.goodMorning);
       expect(localizedGreeting(l10n, 'Maya', DateTime(2026, 1, 1, 8)), contains('Maya'));
     }

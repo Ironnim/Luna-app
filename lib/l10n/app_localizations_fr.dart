@@ -774,7 +774,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Luna v1.1.0 · Strictement hors ligne.\nSans permission INTERNET, sans cloud, sans pub ni suivi.';
+      'Luna v1.2.0 · Strictement hors ligne.\nSans permission INTERNET, sans cloud, sans pub ni suivi.';
 
   @override
   String get themePinkCoral => 'Corail rosé';
@@ -874,4 +874,104 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get logToday => 'Noter';
+
+  @override
+  String get backupTitle => 'Sauvegarde et restauration';
+
+  @override
+  String get backupSubtitle => 'Enregistrez ou restaurez une copie JSON locale';
+
+  @override
+  String lastBackedUp(String date) {
+    return 'Dernière sauvegarde : $date';
+  }
+
+  @override
+  String get lastBackedUpNever => 'Dernière sauvegarde : Jamais';
+
+  @override
+  String get backupOverdueBadge =>
+      'Aucune sauvegarde depuis plus de 30 jours. Exportez une copie locale.';
+
+  @override
+  String get dismiss => 'Ignorer';
+
+  @override
+  String get exportBackup => 'Exporter';
+
+  @override
+  String get restoreBackup => 'Restaurer';
+
+  @override
+  String get backupExportedSnack =>
+      'Fichier de sauvegarde prêt à être enregistré.';
+
+  @override
+  String get backupExportFailedSnack =>
+      'Impossible d\'exporter la sauvegarde. Réessayez.';
+
+  @override
+  String backupInvalidSnack(String reason) {
+    return 'Sauvegarde invalide : $reason';
+  }
+
+  @override
+  String get restoreConfirmTitle => 'Restaurer la sauvegarde ?';
+
+  @override
+  String restoreConfirmBody(int cycles, int logs) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cycles,
+      locale: localeName,
+      other: 'cycles',
+      one: 'cycle',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      logs,
+      locale: localeName,
+      other: 'entrées',
+      one: 'entrée',
+    );
+    return 'Cela restaurera $cycles $_temp0 et $logs $_temp1, en remplaçant les données actuelles.';
+  }
+
+  @override
+  String get restoreAction => 'Restaurer';
+
+  @override
+  String get restoreSuccessSnack => 'Sauvegarde restaurée avec succès.';
+
+  @override
+  String get restoreFailedSnack =>
+      'Échec de la restauration. Vos données existantes sont intactes.';
+
+  @override
+  String get storageSaveFailedSnack =>
+      'Échec de l\'enregistrement. État précédent rétabli.';
+
+  @override
+  String get emptyHomeBody =>
+      'Enregistrez vos premières règles pour débloquer les prévisions et la fenêtre fertile.';
+
+  @override
+  String get emptyCalendarBody =>
+      'Enregistrez vos premières règles pour afficher les prévisions et jours fertiles.';
+
+  @override
+  String get emptyBbtLhBody =>
+      'Notez votre BBT ou scannez une bandelette LH pour tracer la courbe ici.';
+
+  @override
+  String get emptyHistoryBody =>
+      'Enregistrez au moins deux cycles pour voir les tendances de durée.';
+
+  @override
+  String get emptyPatternsAction => 'Ouvrir le suivi';
+
+  @override
+  String get emptyTestsBody =>
+      'Scannez votre première bandelette LH pour suivre votre pic ovulatoire.';
+
+  @override
+  String get scanFirstLhStrip => 'Scanner une bandelette';
 }

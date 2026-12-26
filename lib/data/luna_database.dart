@@ -14,7 +14,7 @@ class LunaDatabase {
     final dbPath = p.join(dbDir, 'luna_offline.db');
     _db = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE user_profile (
@@ -42,7 +42,9 @@ class LunaDatabase {
             reminder_bbt_hour INTEGER NOT NULL DEFAULT 7,
             reminder_bbt_minute INTEGER NOT NULL DEFAULT 0,
             product_timer_end_iso TEXT,
-            product_timer_hours INTEGER
+            product_timer_hours INTEGER,
+            last_backup_at_iso TEXT,
+            backup_reminder_dismissed_at_iso TEXT
           )
         ''');
 
@@ -96,15 +98,16 @@ class LunaDatabase {
         await db.insert('user_profile', const UserProfile().toMap());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) {
-          final info = await db.rawQuery('PRAGMA table_info(user_profile)');
-          final existingCols = info.map((r) => r['name'] as String).toSet();
-          Future<void> addCol(String name, String ddl) async {
-            if (!existingCols.contains(name)) {
-              await db.execute('ALTER TABLE user_profile ADD COLUMN $ddl');
-            }
+        final info = await db.rawQuery('PRAGMA table_info(user_profile)');
+        final existingCols = info.map((r) => r['name'] as String).toSet();
+        Future<void> addCol(String name, String ddl) async {
+          if (!existingCols.contains(name)) {
+            await db.execute('ALTER TABLE user_profile ADD COLUMN $ddl');
+            existingCols.add(name);
           }
+        }
 
+        if (oldVersion < 2) {
           await addCol(
             'previous_light_theme_id',
             "previous_light_theme_id TEXT NOT NULL DEFAULT 'pinkCoral'",
@@ -135,6 +138,16 @@ class LunaDatabase {
             )
           ''');
         }
+        if (oldVersion < 3) {
+          await addCol(
+            'last_backup_at_iso',
+            'last_backup_at_iso TEXT',
+          );
+          await addCol(
+            'backup_reminder_dismissed_at_iso',
+            'backup_reminder_dismissed_at_iso TEXT',
+          );
+        }
       },
     );
     return _db!;
@@ -142,7 +155,12 @@ class LunaDatabase {
 
   Future<UserProfile> loadProfile() async {
     final db = await database;
-    final rows = await db.query('user_profile', where: 'id = 1', limit: 1);
+    final rows = await db.query(
+      'user_profile',
+      where: 'id = ?',
+      whereArgs: [1],
+      limit: 1,
+    );
     if (rows.isEmpty) return const UserProfile();
     return UserProfile.fromMap(rows.first);
   }
@@ -217,6 +235,79 @@ class LunaDatabase {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
+  }
+
+  Future<void> upsertDailyLogs(List<DailyLog> logs) async {
+    if (logs.isEmpty) return;
+    final db = await database;
+    final batch = db.batch();
+    for (final log in logs) {
+      if (!log.hasAnyData) {
+        batch.delete('daily_logs', where: 'date = ?', whereArgs: [toIsoDate(log.date)]);
+      } else {
+        batch.insert(
+          'daily_logs',
+          log.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    }
+    await batch.commit(noResult: true);
+  }
+
+  /// Atomically replaces all user records inside a single SQLite transaction.
+  /// If any write fails, SQLite rolls back completely so existing data stays intact.
+  Future<void> replaceAllData({
+    required UserProfile profile,
+    required List<PeriodDay> periodDays,
+    required List<DailyLog> dailyLogs,
+    required List<LhTest> lhTests,
+    required List<CycleReflection> reflections,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('period_days');
+      await txn.delete('daily_logs');
+      await txn.delete('lh_tests');
+      await txn.delete('cycle_reflections');
+
+      await txn.insert(
+        'user_profile',
+        profile.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+      final batch = txn.batch();
+      for (final day in periodDays) {
+        batch.insert(
+          'period_days',
+          day.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final log in dailyLogs) {
+        if (log.hasAnyData) {
+          batch.insert(
+            'daily_logs',
+            log.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+      for (final test in lhTests) {
+        batch.insert('lh_tests', test.toMap()..remove('id'));
+      }
+      for (final reflection in reflections) {
+        if (reflection.tags.isNotEmpty || reflection.note.trim().isNotEmpty) {
+          batch.insert(
+            'cycle_reflections',
+            reflection.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   Future<List<LhTest>> loadLhTests() async {

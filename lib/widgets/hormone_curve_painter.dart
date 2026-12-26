@@ -4,6 +4,7 @@ import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/cycle_engine.dart';
 import '../theme/luna_theme.dart';
+import 'luna_empty_state.dart';
 import 'luna_motion.dart';
 
 class HormoneCurveCard extends StatefulWidget {
@@ -13,12 +14,16 @@ class HormoneCurveCard extends StatefulWidget {
     required this.prediction,
     required this.activeDate,
     required this.mode,
+    this.hasLoggedPeriods = true,
+    this.onLogFirstPeriod,
   });
 
   final LunaPalette palette;
   final CyclePrediction prediction;
   final DateTime activeDate;
   final AppMode mode;
+  final bool hasLoggedPeriods;
+  final VoidCallback? onLogFirstPeriod;
 
   @override
   State<HormoneCurveCard> createState() => _HormoneCurveCardState();
@@ -29,13 +34,15 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
   late final AnimationController _drawCtrl;
   late final Animation<double> _drawAnim;
   late final AnimationController _pulseCtrl;
+  bool _pulsing = false;
+  bool _initializedMotion = false;
 
   @override
   void initState() {
     super.initState();
     _drawCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1050),
+      duration: const Duration(milliseconds: 240),
     );
     _drawAnim = CurvedAnimation(
       parent: _drawCtrl,
@@ -44,18 +51,44 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
     _pulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1700),
-    )..repeat(reverse: true);
-    _drawCtrl.forward();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = lunaReduceMotion(context);
+    if (!_initializedMotion) {
+      _initializedMotion = true;
+      if (reduce) {
+        _drawCtrl.value = 1.0;
+      } else {
+        _drawCtrl.forward();
+      }
+    }
+    if (reduce && _pulsing) {
+      _pulseCtrl.stop();
+      _pulseCtrl.value = 0.0;
+      _pulsing = false;
+    } else if (!reduce && !_pulsing) {
+      _pulseCtrl.repeat(reverse: true);
+      _pulsing = true;
+    }
   }
 
   @override
   void didUpdateWidget(covariant HormoneCurveCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mode != widget.mode ||
+        oldWidget.hasLoggedPeriods != widget.hasLoggedPeriods ||
         oldWidget.prediction.predictedCycleLength !=
             widget.prediction.predictedCycleLength ||
         oldWidget.prediction.ovulationDate != widget.prediction.ovulationDate) {
-      _drawCtrl.forward(from: 0.0);
+      if (lunaReduceMotion(context)) {
+        _drawCtrl.value = 1.0;
+      } else {
+        _drawCtrl.forward(from: 0.0);
+      }
     }
   }
 
@@ -119,45 +152,60 @@ class _HormoneCurveCardState extends State<HormoneCurveCard>
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      l10n.curveSubtitle(
-                        localizedPhaseLabel(l10n, phase),
-                        prediction.predictedCycleLength,
-                      ),
+                      widget.hasLoggedPeriods
+                          ? l10n.curveSubtitle(
+                              localizedPhaseLabel(l10n, phase),
+                              prediction.predictedCycleLength,
+                            )
+                          : l10n.navCalendar,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              FrostedGlassContainer(
-                palette: palette,
-                borderRadius: BorderRadius.circular(999),
-                blurSigma: 12,
-                opacity: 0.78,
-                borderColor: badgeColor.withValues(alpha: 0.42),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                shadows: const [],
-                child: Text(
-                  'CD $rawCd',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: badgeInk,
+              if (widget.hasLoggedPeriods)
+                FrostedGlassContainer(
+                  palette: palette,
+                  borderRadius: BorderRadius.circular(999),
+                  blurSigma: 12,
+                  opacity: 0.78,
+                  borderColor: badgeColor.withValues(alpha: 0.42),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  shadows: const [],
+                  child: Text(
+                    'CD $rawCd',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: badgeInk,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 14),
           SizedBox(
             height: 204,
             width: double.infinity,
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_drawAnim, _pulseCtrl]),
-                builder: (context, _) {
-                  return CustomPaint(
+            child: !widget.hasLoggedPeriods
+                ? LunaEmptyState(
+                    key: const ValueKey('home-curve-empty'),
+                    palette: palette,
+                    icon: Icons.water_drop_outlined,
+                    accentColor: LunaChartColors.periodEstrogen,
+                    message: l10n.emptyHomeBody,
+                    actionLabel: widget.onLogFirstPeriod != null ? l10n.logPeriod : null,
+                    actionKey: const ValueKey('empty-home-log-period-btn'),
+                    onAction: widget.onLogFirstPeriod,
+                    compact: true,
+                  )
+                : RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_drawAnim, _pulseCtrl]),
+                      builder: (context, _) {
+                        return CustomPaint(
                     painter: _HormoneCurvePainter(
                       palette: palette,
                       cycleLength: cycleLen,

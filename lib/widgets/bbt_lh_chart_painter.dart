@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../l10n/l10n_helpers.dart';
 import '../models/models.dart';
 import '../services/cycle_engine.dart';
 import '../theme/luna_theme.dart';
+import 'luna_empty_state.dart';
 
 class BbtLhOverlayChart extends StatelessWidget {
   const BbtLhOverlayChart({
@@ -12,6 +14,7 @@ class BbtLhOverlayChart extends StatelessWidget {
     required this.dailyLogs,
     required this.lhTests,
     required this.tempUnit,
+    this.onLogBbt,
   });
 
   final LunaPalette palette;
@@ -19,9 +22,11 @@ class BbtLhOverlayChart extends StatelessWidget {
   final List<DailyLog> dailyLogs;
   final List<LhTest> lhTests;
   final TempUnit tempUnit;
+  final VoidCallback? onLogBbt;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final start = prediction.currentCycleStart;
     final cycleLen = math.max(prediction.predictedCycleLength, 24);
     final end = addDays(start, cycleLen - 1);
@@ -47,20 +52,31 @@ class BbtLhOverlayChart extends StatelessWidget {
     return SizedBox(
       height: 230,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _BbtLhPainter(
-          palette: palette,
-          cycleLength: cycleLen,
-          bbtPoints: bbtPoints,
-          lhPoints: lhPoints,
-          coverlineCelsius: prediction.coverlineCelsius,
-          shiftStartDay: prediction.bbtShiftStart != null
-              ? (daysBetween(start, prediction.bbtShiftStart!) + 1)
-              : null,
-          ovulationDay: daysBetween(start, prediction.ovulationDate) + 1,
-          tempUnit: tempUnit,
-        ),
-      ),
+      child: bbtPoints.isEmpty && lhPoints.isEmpty
+          ? LunaEmptyState(
+              key: const ValueKey('charts-bbt-empty'),
+              palette: palette,
+              icon: Icons.thermostat_rounded,
+              accentColor: LunaChartColors.progesterone,
+              message: l10n.emptyBbtLhBody,
+              actionLabel: onLogBbt != null ? l10n.logBbtShort : null,
+              onAction: onLogBbt,
+              compact: true,
+            )
+          : CustomPaint(
+              painter: _BbtLhPainter(
+                palette: palette,
+                cycleLength: cycleLen,
+                bbtPoints: bbtPoints,
+                lhPoints: lhPoints,
+                coverlineCelsius: prediction.coverlineCelsius,
+                shiftStartDay: prediction.bbtShiftStart != null
+                    ? (daysBetween(start, prediction.bbtShiftStart!) + 1)
+                    : null,
+                ovulationDay: daysBetween(start, prediction.ovulationDate) + 1,
+                tempUnit: tempUnit,
+              ),
+            ),
     );
   }
 }

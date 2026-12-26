@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:luna/models/models.dart';
 import 'package:luna/services/strip_analyzer.dart';
 
@@ -90,6 +92,29 @@ void main() {
       expect(res.cPosition, 0.34);
       expect(res.tPosition, 0.66);
       expect(res.tcRatio, inInclusiveRange(0.85, 1.15));
+    });
+
+    test('compressStripToWebP resizes to maxWidth 1080 and outputs valid WebP bytes', () {
+      final png = StripAnalyzer.generateSyntheticStripPng(
+        controlStrength: 0.90,
+        testStrength: 0.75,
+        width: 1440,
+        height: 240,
+      );
+      final webp = StripAnalyzer.compressStripToWebP(
+        png,
+        maxWidth: 1080,
+        quality: 82,
+      );
+
+      expect(webp.length, greaterThan(12));
+      expect(ascii.decode(webp.sublist(0, 4)), 'RIFF');
+      expect(ascii.decode(webp.sublist(8, 12)), 'WEBP');
+      final decoded = img.decodeWebP(webp);
+      expect(decoded, isNotNull);
+      expect(decoded!.width, 1080);
+      expect(decoded.height, 180);
+      expect(webp.length, lessThan(png.length));
     });
   });
 }

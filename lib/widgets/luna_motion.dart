@@ -11,6 +11,24 @@ const ScrollPhysics kLunaScrollPhysics = BouncingScrollPhysics(
   parent: AlwaysScrollableScrollPhysics(),
 );
 
+bool lunaReduceMotion(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+Duration lunaDuration(BuildContext context, int milliseconds) =>
+    lunaReduceMotion(context)
+        ? Duration.zero
+        : Duration(milliseconds: milliseconds);
+
+AnimationStyle lunaSheetAnimationStyle(BuildContext context) =>
+    lunaReduceMotion(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 240),
+            reverseDuration: Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+
 class LunaScrollBehavior extends MaterialScrollBehavior {
   const LunaScrollBehavior();
 
@@ -69,7 +87,7 @@ class _SquishTapState extends State<SquishTap>
     double damping = 16,
     double velocity = 0.0,
   }) {
-    if (mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+    if (mounted && lunaReduceMotion(context)) {
       _ctrl.value = 1.0;
       return;
     }
@@ -112,8 +130,7 @@ class _SquishTapState extends State<SquishTap>
 
   void _handleTap() {
     if (widget.onTap == null) return;
-    final reduced =
-        mounted && (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final reduced = mounted && lunaReduceMotion(context);
     if (!reduced && _ctrl.value > 0.97) {
       _ctrl.value = widget.pressedScale;
       _springTo(1.0, stiffness: 320, damping: 13, velocity: 1.8);
@@ -175,6 +192,7 @@ class LunaAmbientBackground extends StatefulWidget {
 class _LunaAmbientBackgroundState extends State<LunaAmbientBackground>
     with SingleTickerProviderStateMixin {
   late final AnimationController _drift;
+  bool _animating = false;
 
   @override
   void initState() {
@@ -182,7 +200,20 @@ class _LunaAmbientBackgroundState extends State<LunaAmbientBackground>
     _drift = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 12),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = lunaReduceMotion(context);
+    if (reduce && _animating) {
+      _drift.stop();
+      _animating = false;
+    } else if (!reduce && !_animating) {
+      _drift.repeat(reverse: true);
+      _animating = true;
+    }
   }
 
   @override
@@ -199,7 +230,7 @@ class _LunaAmbientBackgroundState extends State<LunaAmbientBackground>
       fit: StackFit.expand,
       children: [
         AnimatedContainer(
-          duration: const Duration(milliseconds: 420),
+          duration: lunaDuration(context, 240),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -307,31 +338,41 @@ class _LunaPopInState extends State<LunaPopIn>
   late final Animation<double> _opacity;
   late final Animation<double> _scale;
   late final Animation<Offset> _slide;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 240),
     );
     _opacity = CurvedAnimation(
       parent: _ctrl,
-      curve: const Interval(0.0, 0.72, curve: Curves.easeOut),
+      curve: const Interval(0.0, 0.80, curve: Curves.easeOut),
     );
-    _scale = Tween<double>(begin: 0.92, end: 1.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack),
+    _scale = Tween<double>(begin: 0.96, end: 1.0).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
     );
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.07),
+      begin: const Offset(0, 0.04),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack),
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
     );
-    if (widget.delayMs == 0) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (lunaReduceMotion(context)) {
+      _ctrl.value = 1.0;
+    } else if (widget.delayMs == 0) {
       _ctrl.forward();
     } else {
-      Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+      Future<void>.delayed(Duration(milliseconds: widget.delayMs.clamp(0, 120)), () {
         if (mounted) _ctrl.forward();
       });
     }
@@ -345,6 +386,7 @@ class _LunaPopInState extends State<LunaPopIn>
 
   @override
   Widget build(BuildContext context) {
+    if (lunaReduceMotion(context)) return widget.child;
     return FadeTransition(
       opacity: _opacity,
       child: SlideTransition(
@@ -368,12 +410,15 @@ class LunaBumpValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (lunaReduceMotion(context)) {
+      return Text(value, textAlign: TextAlign.center, style: style);
+    }
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutBack,
+      duration: const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, anim) => ScaleTransition(
-        scale: Tween<double>(begin: 0.72, end: 1.0).animate(anim),
+        scale: Tween<double>(begin: 0.85, end: 1.0).animate(anim),
         child: FadeTransition(opacity: anim, child: child),
       ),
       child: Text(
@@ -444,12 +489,13 @@ class FrostedGlassContainer extends StatelessWidget {
   }
 }
 
-/// Smooth fade + gentle upward slide + subtle scale pop when switching modes or tabs.
+/// Smooth fade + gentle upward slide when switching modes or tabs.
+/// Honors Android's Reduce motion setting with an instant switch.
 class LunaFadeSlideSwitcher extends StatelessWidget {
   const LunaFadeSlideSwitcher({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 380),
+    this.duration = const Duration(milliseconds: 220),
   });
 
   final Widget child;
@@ -457,22 +503,22 @@ class LunaFadeSlideSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (lunaReduceMotion(context)) return child;
     return AnimatedSwitcher(
       duration: duration,
-      switchInCurve: Curves.easeOutBack,
+      switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (widget, anim) {
         final fade = CurvedAnimation(parent: anim, curve: Curves.easeOut);
-        final scale = Tween<double>(begin: 0.96, end: 1.0).animate(anim);
         final slide = Tween<Offset>(
-          begin: const Offset(0, 0.035),
+          begin: const Offset(0, 0.025),
           end: Offset.zero,
         ).animate(anim);
         return FadeTransition(
           opacity: fade,
           child: SlideTransition(
             position: slide,
-            child: ScaleTransition(scale: scale, child: widget),
+            child: widget,
           ),
         );
       },
@@ -506,6 +552,7 @@ class FrostedBottomNav extends StatelessWidget {
     ];
     final bottomPad = MediaQuery.of(context).padding.bottom;
     final alignX = -1.0 + (2.0 * currentIndex) / (items.length - 1);
+    final reduce = lunaReduceMotion(context);
 
     return RepaintBoundary(
       child: Padding(
@@ -535,8 +582,8 @@ class FrostedBottomNav extends StatelessWidget {
               children: [
                 AnimatedAlign(
                   alignment: Alignment(alignX, 0),
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutBack,
+                  duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
                   child: FractionallySizedBox(
                     widthFactor: 1 / items.length,
                     heightFactor: 1.0,
@@ -582,9 +629,9 @@ class FrostedBottomNav extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               AnimatedScale(
-                                scale: selected ? 1.16 : 1.0,
-                                duration: const Duration(milliseconds: 320),
-                                curve: Curves.easeOutBack,
+                                scale: selected && !reduce ? 1.12 : 1.0,
+                                duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
                                 child: Icon(
                                   selected ? item.$2 : item.$1,
                                   size: 22,

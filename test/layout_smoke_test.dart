@@ -115,6 +115,28 @@ class _FakeDb implements LunaDatabase {
   }
 
   @override
+  Future<void> upsertDailyLogs(List<DailyLog> nextLogs) async {
+    for (final l in nextLogs) {
+      await upsertDailyLog(l);
+    }
+  }
+
+  @override
+  Future<void> replaceAllData({
+    required UserProfile profile,
+    required List<PeriodDay> periodDays,
+    required List<DailyLog> dailyLogs,
+    required List<LhTest> lhTests,
+    required List<CycleReflection> reflections,
+  }) async {
+    this.profile = profile;
+    periods = List.of(periodDays);
+    logs = List.of(dailyLogs);
+    tests = List.of(lhTests);
+    this.reflections = List.of(reflections);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

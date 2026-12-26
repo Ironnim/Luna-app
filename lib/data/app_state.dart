@@ -1,12 +1,19 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/models.dart';
+import '../services/backup_service.dart';
 import '../services/cycle_engine.dart';
 import '../services/notification_service.dart';
 import '../services/security_service.dart';
 import '../theme/luna_theme.dart';
 import 'luna_database.dart';
+
+class StorageErrorEvent {
+  const StorageErrorEvent(this.id);
+  final int id;
+}
 
 class AppState extends ChangeNotifier {
   AppState({
@@ -35,6 +42,8 @@ class AppState extends ChangeNotifier {
   DateTime _selectedDate = todayDate();
   late CyclePrediction _prediction;
   late PregnancyStatus _pregnancy;
+  int _errorSeq = 0;
+  StorageErrorEvent? _lastStorageError;
 
   bool get loaded => _loaded;
   bool get locked => _locked;
@@ -49,6 +58,11 @@ class AppState extends ChangeNotifier {
   CyclePrediction get prediction => _prediction;
   PregnancyStatus get pregnancy => _pregnancy;
   SecurityService get security => _security;
+  StorageErrorEvent? get lastStorageError => _lastStorageError;
+
+  void _emitStorageError() {
+    _lastStorageError = StorageErrorEvent(++_errorSeq);
+  }
 
   Future<void> initialize() async {
     await _notifications.init();
@@ -78,6 +92,18 @@ class AppState extends ChangeNotifier {
       lhTests: _lhTests,
     );
     _pregnancy = CycleEngine.computePregnancy(profile: _profile);
+  }
+
+  void _rescheduleSafely() {
+    unawaited(
+      _notifications
+          .rescheduleReminders(
+            profile: _profile,
+            prediction: _prediction,
+            strings: _reminderStrings,
+          )
+          .catchError((_) {}),
+    );
   }
 
   PeriodDay? periodFor(DateTime date) => _periodMap[toIsoDate(date)];
@@ -118,16 +144,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _syncAndReschedule() async {
-    _periodDays = await _db.loadPeriodDays();
-    _dailyLogs = await _db.loadDailyLogs();
-    _rebuildIndexesAndPredictions();
-    await _notifications.rescheduleReminders(
-      profile: _profile,
-      prediction: _prediction,
-      strings: _reminderStrings,
-    );
-    notifyListeners();
+  List<PeriodDay> _sortedPeriods(Iterable<PeriodDay> items) {
+    return items.toList()..sort((a, b) => a.date.compareTo(b.date));
+  }
+
+  List<DailyLog> _sortedLogs(Iterable<DailyLog> items) {
+    return items.toList()..sort((a, b) => a.date.compareTo(b.date));
   }
 
   Future<void> completeOnboarding({
@@ -168,42 +190,45 @@ class AppState extends ChangeNotifier {
     }
 
     _rebuildIndexesAndPredictions();
-    await _notifications.rescheduleReminders(
-      profile: _profile,
-      prediction: _prediction,
-      strings: _reminderStrings,
-    );
+    _rescheduleSafely();
     notifyListeners();
   }
 
-  Future<void> updateProfile(
+  /// Optimistically updates profile in memory first, then persists to SQLite.
+  /// Rolls back cleanly and emits [lastStorageError] if persistence fails.
+  Future<bool> updateProfile(
     UserProfile next, {
     bool reschedule = false,
   }) async {
+    final prevProfile = _profile;
     _profile = next;
-    await _db.saveProfile(_profile);
     _rebuildIndexesAndPredictions();
-    if (reschedule) {
-      await _notifications.rescheduleReminders(
-        profile: _profile,
-        prediction: _prediction,
-        strings: _reminderStrings,
-      );
-    }
     notifyListeners();
+
+    try {
+      await _db.saveProfile(next);
+      if (reschedule) _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _profile = prevProfile;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
-  Future<void> setMode(AppMode mode) async {
+  Future<bool> setMode(AppMode mode) async {
     HapticFeedback.selectionClick();
-    await updateProfile(_profile.copyWith(mode: mode), reschedule: true);
+    return updateProfile(_profile.copyWith(mode: mode), reschedule: true);
   }
 
-  Future<void> setTheme(LunaThemeId themeId) async {
+  Future<bool> setTheme(LunaThemeId themeId) async {
     HapticFeedback.selectionClick();
     final nextPrevLight = themeId == LunaThemeId.midnightPlum
         ? _profile.previousLightThemeId
         : themeId;
-    await updateProfile(
+    return updateProfile(
       _profile.copyWith(
         themeId: themeId,
         previousLightThemeId: nextPrevLight,
@@ -211,15 +236,15 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  Future<void> toggleNightMode() async {
+  Future<bool> toggleNightMode() async {
     HapticFeedback.lightImpact();
     if (_profile.themeId == LunaThemeId.midnightPlum) {
       final restore = _profile.previousLightThemeId == LunaThemeId.midnightPlum
           ? LunaThemeId.pinkCoral
           : _profile.previousLightThemeId;
-      await updateProfile(_profile.copyWith(themeId: restore));
+      return updateProfile(_profile.copyWith(themeId: restore));
     } else {
-      await updateProfile(
+      return updateProfile(
         _profile.copyWith(
           previousLightThemeId: _profile.themeId,
           themeId: LunaThemeId.midnightPlum,
@@ -228,100 +253,230 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> setLanguage(String code, {LunaReminderStrings? reminderStrings}) async {
+  Future<bool> setLanguage(String code, {LunaReminderStrings? reminderStrings}) async {
     HapticFeedback.selectionClick();
     if (reminderStrings != null) {
       _reminderStrings = reminderStrings;
     }
-    await updateProfile(
+    return updateProfile(
       _profile.copyWith(languageCode: code),
       reschedule: true,
     );
   }
 
-  Future<void> toggleTempUnit() async {
+  Future<bool> toggleTempUnit() async {
     HapticFeedback.selectionClick();
     final next = _profile.tempUnit == TempUnit.celsius
         ? TempUnit.fahrenheit
         : TempUnit.celsius;
-    await updateProfile(_profile.copyWith(tempUnit: next));
+    return updateProfile(_profile.copyWith(tempUnit: next));
   }
 
-  /// State 1 action: logs Day 1 at [date] and auto-marks `usualPeriodDays`
-  /// consecutive days (preserving any symptoms/moods/notes/BBT on those dates).
-  Future<void> startNewPeriod(
+  /// State 1 action (optimistic): logs Day 1 at [date] and auto-marks
+  /// `usualPeriodDays` consecutive days (preserving existing symptoms/BBT/notes).
+  Future<bool> startNewPeriod(
     DateTime date, {
     FlowLevel flow = FlowLevel.medium,
   }) async {
     HapticFeedback.mediumImpact();
+    final prevPeriods = List<PeriodDay>.of(_periodDays);
+    final prevLogs = List<DailyLog>.of(_dailyLogs);
+
     final start = dateOnly(date);
     final usual = _prediction.predictedPeriodLength.clamp(2, 10);
+    final nextPeriodMap = Map<String, PeriodDay>.of(_periodMap);
+    final nextLogMap = Map<String, DailyLog>.of(_logMap);
     final daysToMark = <PeriodDay>[];
+    final logsToWrite = <DailyLog>[];
+
     for (var i = 0; i < usual; i++) {
       final d = addDays(start, i);
-      final dayFlow = i == 0
-          ? flow
-          : (i == usual - 1 ? FlowLevel.light : flow);
-      daysToMark.add(PeriodDay(date: d, flow: dayFlow));
-      final existing = logFor(d);
-      await _db.upsertDailyLog(existing.copyWith(flow: dayFlow));
+      final iso = toIsoDate(d);
+      final dayFlow = i == usual - 1 ? FlowLevel.light : flow;
+      final pd = PeriodDay(date: d, flow: dayFlow);
+      daysToMark.add(pd);
+      nextPeriodMap[iso] = pd;
+
+      final existing = nextLogMap[iso] ?? DailyLog(date: d);
+      final updatedLog = existing.copyWith(flow: dayFlow);
+      logsToWrite.add(updatedLog);
+      nextLogMap[iso] = updatedLog;
     }
-    await _db.upsertPeriodDays(daysToMark);
-    await _syncAndReschedule();
+
+    _periodDays = _sortedPeriods(nextPeriodMap.values);
+    _dailyLogs = _sortedLogs(nextLogMap.values);
+    _rebuildIndexesAndPredictions();
+    notifyListeners();
+
+    try {
+      await _db.upsertDailyLogs(logsToWrite);
+      await _db.upsertPeriodDays(daysToMark);
+      _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _periodDays = prevPeriods;
+      _dailyLogs = prevLogs;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
-  /// State 2 action: unmarks [date] and clears all remaining consecutive
-  /// auto-filled future period days for this cycle (preserving non-flow logs).
-  Future<void> endPeriodFrom(DateTime date) async {
+  /// State 2 action (optimistic): unmarks [date] and clears all remaining
+  /// consecutive auto-filled future period days while preserving non-flow logs.
+  Future<bool> endPeriodFrom(DateTime date) async {
     HapticFeedback.lightImpact();
+    final prevPeriods = List<PeriodDay>.of(_periodDays);
+    final prevLogs = List<DailyLog>.of(_dailyLogs);
+
     final start = dateOnly(date);
+    final nextPeriodMap = Map<String, PeriodDay>.of(_periodMap);
+    final nextLogMap = Map<String, DailyLog>.of(_logMap);
     final toRemove = <DateTime>[];
+    final logsToWrite = <DailyLog>[];
+
     var cursor = start;
-    while (_periodMap.containsKey(toIsoDate(cursor))) {
+    while (nextPeriodMap.containsKey(toIsoDate(cursor))) {
+      final iso = toIsoDate(cursor);
       toRemove.add(cursor);
-      final existing = _logMap[toIsoDate(cursor)];
+      nextPeriodMap.remove(iso);
+      final existing = nextLogMap[iso];
       if (existing != null && existing.flow != null) {
-        await _db.upsertDailyLog(existing.copyWith(clearFlow: true));
+        final cleared = existing.copyWith(clearFlow: true);
+        logsToWrite.add(cleared);
+        if (cleared.hasAnyData) {
+          nextLogMap[iso] = cleared;
+        } else {
+          nextLogMap.remove(iso);
+        }
       }
       cursor = addDays(cursor, 1);
     }
-    await _db.deletePeriodDays(toRemove);
-    await _syncAndReschedule();
+
+    _periodDays = _sortedPeriods(nextPeriodMap.values);
+    _dailyLogs = _sortedLogs(nextLogMap.values);
+    _rebuildIndexesAndPredictions();
+    notifyListeners();
+
+    try {
+      await _db.upsertDailyLogs(logsToWrite);
+      await _db.deletePeriodDays(toRemove);
+      _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _periodDays = prevPeriods;
+      _dailyLogs = prevLogs;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
-  /// State 3 action: adds strictly 1 extra day at [date] (never a 5-day block).
-  Future<void> extendPeriodOneDay(
+  /// State 3 action (optimistic): adds strictly 1 extra day at [date].
+  Future<bool> extendPeriodOneDay(
     DateTime date, {
     FlowLevel flow = FlowLevel.light,
   }) async {
     HapticFeedback.lightImpact();
+    final prevPeriods = List<PeriodDay>.of(_periodDays);
+    final prevLogs = List<DailyLog>.of(_dailyLogs);
+
     final d = dateOnly(date);
-    await _db.upsertPeriodDay(PeriodDay(date: d, flow: flow));
-    final existing = logFor(d);
-    await _db.upsertDailyLog(existing.copyWith(flow: flow));
-    await _syncAndReschedule();
+    final iso = toIsoDate(d);
+    final pd = PeriodDay(date: d, flow: flow);
+    final updatedLog = logFor(d).copyWith(flow: flow);
+
+    final nextPeriodMap = Map<String, PeriodDay>.of(_periodMap)..[iso] = pd;
+    final nextLogMap = Map<String, DailyLog>.of(_logMap)..[iso] = updatedLog;
+
+    _periodDays = _sortedPeriods(nextPeriodMap.values);
+    _dailyLogs = _sortedLogs(nextLogMap.values);
+    _rebuildIndexesAndPredictions();
+    notifyListeners();
+
+    try {
+      await _db.upsertPeriodDay(pd);
+      await _db.upsertDailyLog(updatedLog);
+      _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _periodDays = prevPeriods;
+      _dailyLogs = prevLogs;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
-  Future<void> togglePeriodDay(DateTime date, {FlowLevel flow = FlowLevel.medium}) async {
+  Future<bool> togglePeriodDay(
+    DateTime date, {
+    FlowLevel flow = FlowLevel.medium,
+  }) async {
     HapticFeedback.lightImpact();
-    final key = toIsoDate(date);
-    if (_periodMap.containsKey(key)) {
-      await _db.deletePeriodDay(date);
-      final existingLog = _logMap[key];
+    final prevPeriods = List<PeriodDay>.of(_periodDays);
+    final prevLogs = List<DailyLog>.of(_dailyLogs);
+
+    final d = dateOnly(date);
+    final key = toIsoDate(d);
+    final wasPeriod = _periodMap.containsKey(key);
+    final nextPeriodMap = Map<String, PeriodDay>.of(_periodMap);
+    final nextLogMap = Map<String, DailyLog>.of(_logMap);
+    DailyLog? logWrite;
+
+    if (wasPeriod) {
+      nextPeriodMap.remove(key);
+      final existingLog = nextLogMap[key];
       if (existingLog != null && existingLog.flow != null) {
-        await _db.upsertDailyLog(existingLog.copyWith(clearFlow: true));
+        logWrite = existingLog.copyWith(clearFlow: true);
+        if (logWrite.hasAnyData) {
+          nextLogMap[key] = logWrite;
+        } else {
+          nextLogMap.remove(key);
+        }
       }
     } else {
-      await _db.upsertPeriodDay(PeriodDay(date: dateOnly(date), flow: flow));
-      final existingLog = logFor(date);
-      await _db.upsertDailyLog(existingLog.copyWith(flow: flow));
+      nextPeriodMap[key] = PeriodDay(date: d, flow: flow);
+      logWrite = (nextLogMap[key] ?? DailyLog(date: d)).copyWith(flow: flow);
+      nextLogMap[key] = logWrite;
     }
-    await _syncAndReschedule();
+
+    _periodDays = _sortedPeriods(nextPeriodMap.values);
+    _dailyLogs = _sortedLogs(nextLogMap.values);
+    _rebuildIndexesAndPredictions();
+    notifyListeners();
+
+    try {
+      if (wasPeriod) {
+        await _db.deletePeriodDay(d);
+      } else {
+        await _db.upsertPeriodDay(PeriodDay(date: d, flow: flow));
+      }
+      if (logWrite != null) {
+        await _db.upsertDailyLog(logWrite);
+      }
+      _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _periodDays = prevPeriods;
+      _dailyLogs = prevLogs;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
-  Future<void> saveDailyLog(DailyLog log) async {
+  /// Optimistically saves daily log and keeps period_days synchronized.
+  Future<bool> saveDailyLog(DailyLog log) async {
     HapticFeedback.lightImpact();
+    final prevPeriods = List<PeriodDay>.of(_periodDays);
+    final prevLogs = List<DailyLog>.of(_dailyLogs);
+
     final cleanDate = dateOnly(log.date);
+    final key = toIsoDate(cleanDate);
     final normalized = DailyLog(
       date: cleanDate,
       flow: log.flow,
@@ -332,16 +487,44 @@ class AppState extends ChangeNotifier {
       bbtCelsius: log.bbtCelsius,
       notes: log.notes,
     );
-    await _db.upsertDailyLog(normalized);
 
-    // Keep period_days table synchronized whenever flow is logged or cleared.
-    if (normalized.flow != null) {
-      await _db.upsertPeriodDay(PeriodDay(date: cleanDate, flow: normalized.flow!));
-    } else if (_periodMap.containsKey(toIsoDate(cleanDate))) {
-      await _db.deletePeriodDay(cleanDate);
+    final nextLogMap = Map<String, DailyLog>.of(_logMap);
+    if (normalized.hasAnyData) {
+      nextLogMap[key] = normalized;
+    } else {
+      nextLogMap.remove(key);
     }
 
-    await _syncAndReschedule();
+    final nextPeriodMap = Map<String, PeriodDay>.of(_periodMap);
+    final shouldDeletePeriod = normalized.flow == null && nextPeriodMap.containsKey(key);
+    if (normalized.flow != null) {
+      nextPeriodMap[key] = PeriodDay(date: cleanDate, flow: normalized.flow!);
+    } else if (shouldDeletePeriod) {
+      nextPeriodMap.remove(key);
+    }
+
+    _dailyLogs = _sortedLogs(nextLogMap.values);
+    _periodDays = _sortedPeriods(nextPeriodMap.values);
+    _rebuildIndexesAndPredictions();
+    notifyListeners();
+
+    try {
+      await _db.upsertDailyLog(normalized);
+      if (normalized.flow != null) {
+        await _db.upsertPeriodDay(PeriodDay(date: cleanDate, flow: normalized.flow!));
+      } else if (shouldDeletePeriod) {
+        await _db.deletePeriodDay(cleanDate);
+      }
+      _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _periodDays = prevPeriods;
+      _dailyLogs = prevLogs;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
   Future<void> addLhTest(LhTest test) async {
@@ -349,11 +532,7 @@ class AppState extends ChangeNotifier {
     await _db.insertLhTest(test);
     _lhTests = await _db.loadLhTests();
     _rebuildIndexesAndPredictions();
-    await _notifications.rescheduleReminders(
-      profile: _profile,
-      prediction: _prediction,
-      strings: _reminderStrings,
-    );
+    _rescheduleSafely();
     notifyListeners();
   }
 
@@ -361,26 +540,34 @@ class AppState extends ChangeNotifier {
     await _db.updateLhTest(test);
     _lhTests = await _db.loadLhTests();
     _rebuildIndexesAndPredictions();
-    await _notifications.rescheduleReminders(
-      profile: _profile,
-      prediction: _prediction,
-      strings: _reminderStrings,
-    );
+    _rescheduleSafely();
     notifyListeners();
   }
 
-  Future<void> deleteLhTest(LhTest test) async {
-    if (test.id == null) return;
-    await _db.deleteLhTest(test.id!);
-    if (test.imagePath != null) {
-      try {
-        final f = File(test.imagePath!);
-        if (await f.exists()) await f.delete();
-      } catch (_) {}
-    }
-    _lhTests = await _db.loadLhTests();
+  Future<bool> deleteLhTest(LhTest test) async {
+    if (test.id == null) return false;
+    final prevTests = List<LhTest>.of(_lhTests);
+    _lhTests = _lhTests.where((t) => t.id != test.id).toList();
     _rebuildIndexesAndPredictions();
     notifyListeners();
+
+    try {
+      await _db.deleteLhTest(test.id!);
+      if (test.imagePath != null) {
+        try {
+          final f = File(test.imagePath!);
+          if (await f.exists()) await f.delete();
+        } catch (_) {}
+      }
+      _rescheduleSafely();
+      return true;
+    } catch (_) {
+      _lhTests = prevTests;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
   Future<void> startProductTimer(
@@ -410,12 +597,92 @@ class AppState extends ChangeNotifier {
     await updateProfile(_profile.copyWith(clearProductTimer: true));
   }
 
-  Future<void> saveCycleReflection(CycleReflection reflection) async {
+  Future<bool> saveCycleReflection(CycleReflection reflection) async {
     HapticFeedback.selectionClick();
-    await _db.upsertCycleReflection(reflection);
-    _reflections = await _db.loadCycleReflections();
-    _reflectionMap = {for (final r in _reflections) toIsoDate(r.cycleStart): r};
+    final prevReflections = List<CycleReflection>.of(_reflections);
+    final key = toIsoDate(reflection.cycleStart);
+    final nextMap = Map<String, CycleReflection>.of(_reflectionMap);
+    if (reflection.tags.isEmpty && reflection.note.trim().isEmpty) {
+      nextMap.remove(key);
+    } else {
+      nextMap[key] = reflection;
+    }
+    _reflections = nextMap.values.toList()
+      ..sort((a, b) => b.cycleStart.compareTo(a.cycleStart));
+    _rebuildIndexesAndPredictions();
     notifyListeners();
+
+    try {
+      await _db.upsertCycleReflection(reflection);
+      return true;
+    } catch (_) {
+      _reflections = prevReflections;
+      _rebuildIndexesAndPredictions();
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  String exportBackupJson({DateTime? exportedAt}) {
+    return BackupService.encodeBackup(
+      profile: _profile,
+      periodDays: _periodDays,
+      dailyLogs: _dailyLogs,
+      lhTests: _lhTests,
+      reflections: _reflections,
+      exportedAt: exportedAt,
+    );
+  }
+
+  Future<bool> markBackupExported([DateTime? when]) {
+    final ts = (when ?? DateTime.now()).toUtc().toIso8601String();
+    return updateProfile(
+      _profile.copyWith(
+        lastBackupAtIso: ts,
+        clearBackupReminderDismissedAt: true,
+      ),
+    );
+  }
+
+  Future<bool> dismissBackupReminder([DateTime? when]) {
+    final ts = (when ?? DateTime.now()).toUtc().toIso8601String();
+    return updateProfile(
+      _profile.copyWith(backupReminderDismissedAtIso: ts),
+    );
+  }
+
+  /// Performs an atomic SQLite transaction before mutating in-memory state so
+  /// partial failures never corrupt existing user data.
+  Future<bool> restoreBackup(LunaBackupData backup) async {
+    final preservedProfile = backup.profile.copyWith(
+      pinHash: _profile.pinHash,
+      pinSalt: _profile.pinSalt,
+      biometricEnabled: _profile.biometricEnabled,
+      onboardingDone: true,
+    );
+    try {
+      await _db.replaceAllData(
+        profile: preservedProfile,
+        periodDays: backup.periodDays,
+        dailyLogs: backup.dailyLogs,
+        lhTests: backup.lhTests,
+        reflections: backup.reflections,
+      );
+      _profile = await _db.loadProfile();
+      _periodDays = await _db.loadPeriodDays();
+      _dailyLogs = await _db.loadDailyLogs();
+      _lhTests = await _db.loadLhTests();
+      _reflections = await _db.loadCycleReflections();
+      _rebuildIndexesAndPredictions();
+      _rescheduleSafely();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _emitStorageError();
+      notifyListeners();
+      return false;
+    }
   }
 
   String timeAwareGreeting([DateTime? now]) {

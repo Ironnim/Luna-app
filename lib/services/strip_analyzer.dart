@@ -259,6 +259,37 @@ class StripAnalyzer {
     return Uint8List.fromList(img.encodePng(im));
   }
 
+  /// Compresses a captured LH strip photo into lossy WebP (max [maxWidth] px
+  /// wide, preserving aspect ratio and EXIF orientation) so local strip storage
+  /// stays lean without sacrificing line readability.
+  static Uint8List compressStripToWebP(
+    Uint8List rawBytes, {
+    int maxWidth = 1080,
+    int quality = 82,
+    int method = 2,
+  }) {
+    final decoded = img.decodeImage(rawBytes);
+    if (decoded == null) {
+      throw const FormatException('Could not decode strip image for WebP conversion.');
+    }
+    var oriented = img.bakeOrientation(decoded);
+    if (oriented.width > maxWidth) {
+      oriented = img.copyResize(
+        oriented,
+        width: maxWidth,
+        interpolation: img.Interpolation.linear,
+      );
+    }
+    return Uint8List.fromList(
+      img.encodeWebP(
+        oriented,
+        lossless: false,
+        quality: quality.clamp(1, 100),
+        method: method.clamp(0, 6),
+      ),
+    );
+  }
+
   static List<double> _smooth5(List<double> input) {
     final n = input.length;
     final out = List<double>.filled(n, 0.0);
