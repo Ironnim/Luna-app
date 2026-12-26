@@ -5,6 +5,7 @@ import 'package:luna/data/app_state.dart';
 import 'package:luna/data/luna_database.dart';
 import 'package:luna/l10n/app_localizations.dart';
 import 'package:luna/l10n/l10n_helpers.dart';
+import 'package:luna/main.dart';
 import 'package:luna/models/models.dart';
 import 'package:luna/screens/calendar_screen.dart';
 import 'package:luna/screens/charts_screen.dart';
@@ -655,6 +656,116 @@ void main() {
           expect(tester.takeException(), isNull, reason: 'Settings backup overflow in $theme/$lang');
         }
       }
+    });
+
+    testWidgets('Calendar opens directly on today week row, scrolls upward, and jumps back via Today pill', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final refToday = DateTime.utc(2026, 12, 26); // Saturday, row 3 (Sun 20 .. Sat 26)
+      final db = _InMemoryLunaDb()
+        ..profile = const UserProfile(displayName: 'Maya', onboardingDone: true)
+        ..periods = [
+          for (var i = 0; i < 5; i++)
+            PeriodDay(date: addDays(refToday, -14 + i), flow: FlowLevel.medium),
+        ];
+      final state = await makeState(db);
+
+      await tester.pumpWidget(
+        wrapApp(
+          state,
+          CalendarScreen(
+            key: const ValueKey('cal-scroll-check'),
+            state: state,
+            referenceToday: refToday,
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pump();
+
+      final listTop = tester.getTopLeft(find.byKey(const ValueKey('calendar-list'))).dy;
+      final todayTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-26'))).dy;
+      final sunTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-20'))).dy;
+      final nextWeekTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-27'))).dy;
+
+      // Exact top alignment: today's week row (Sun 20 .. Sat 26) starts right at the top of the list.
+      expect((sunTop - listTop).abs(), lessThanOrEqualTo(1.5));
+      expect((todayTop - listTop).abs(), lessThanOrEqualTo(1.5));
+      expect(nextWeekTop, greaterThan(todayTop));
+      // January 2027 sits directly below December's short final week.
+      expect(find.text('January 2027'), findsOneWidget);
+      // Earlier month November 2026 is NOT at the top of the viewport.
+      expect(find.byKey(const ValueKey('cal-day-2026-11-15')), findsNothing);
+
+      // Scroll upward into past months — November 2026 becomes visible and Today pill activates.
+      await tester.drag(find.byKey(const ValueKey('calendar-list')), const Offset(0, 420));
+      await tester.pumpAndSettle();
+      expect(find.text('November 2026'), findsOneWidget);
+
+      final todayBtn = find.byKey(const ValueKey('calendar-today-btn'));
+      expect(todayBtn, findsOneWidget);
+      await tester.tap(todayBtn);
+      await tester.pumpAndSettle();
+
+      // Tapping Today returns right back to today's week row at the top edge.
+      final returnedTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-26'))).dy;
+      expect((returnedTop - listTop).abs(), lessThanOrEqualTo(1.5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('switching Home -> Calendar -> scroll away -> Home -> Calendar lands on DateTime.now() week', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = todayDate();
+      final todayIso = toIsoDate(now);
+      final db = _InMemoryLunaDb()
+        ..profile = const UserProfile(displayName: 'Maya', onboardingDone: true)
+        ..periods = [
+          for (var i = 0; i < 5; i++)
+            PeriodDay(date: addDays(now, -12 + i), flow: FlowLevel.medium),
+        ];
+      final state = await makeState(db);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 780),
+            devicePixelRatio: 1.0,
+            disableAnimations: true,
+          ),
+          child: LunaApp(injectedState: state),
+        ),
+      );
+      await tester.pump();
+
+      // Switch Home -> Calendar.
+      await tester.tap(find.text('Calendar').last);
+      await tester.pump();
+
+      final listTop1 = tester.getTopLeft(find.byKey(const ValueKey('calendar-list'))).dy;
+      final todayTop1 = tester.getTopLeft(find.byKey(ValueKey('cal-day-$todayIso'))).dy;
+      expect((todayTop1 - listTop1).abs(), lessThanOrEqualTo(1.5));
+
+      // Scroll far up into an earlier month.
+      await tester.drag(find.byKey(const ValueKey('calendar-list')), const Offset(0, 700));
+      await tester.pump();
+
+      // Switch back to Home, then back to Calendar -> must land right back on today's week row.
+      await tester.tap(find.text('Home').last);
+      await tester.pump();
+      await tester.tap(find.text('Calendar').last);
+      await tester.pump();
+
+      final listTop2 = tester.getTopLeft(find.byKey(const ValueKey('calendar-list'))).dy;
+      final todayTop2 = tester.getTopLeft(find.byKey(ValueKey('cal-day-$todayIso'))).dy;
+      expect((todayTop2 - listTop2).abs(), lessThanOrEqualTo(1.5));
+      expect(tester.takeException(), isNull);
     });
   });
 }

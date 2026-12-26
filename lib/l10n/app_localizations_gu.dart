@@ -756,7 +756,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Rosava v2.0.0 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.';
+      'Rosava v2.0.1 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.';
 
   @override
   String get themePinkCoral => 'પિંક કોરલ';
@@ -955,4 +955,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get scanFirstLhStrip => 'પહેલી સ્ટ્રિપ સ્કેન કરો';
+
+  @override
+  String get todayLabel => 'આજે';
 }

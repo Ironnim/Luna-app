@@ -28,7 +28,8 @@ void main() {
       expect(l10n.stillBleedingSubtitle('May 6', 6), contains('6'));
       expect(l10n.appName, 'Rosava');
       expect(l10n.patternPrePeriod('Cramps', 2, 3), contains('Cramps'));
-      expect(l10n.offlineBadge, contains('Rosava v2.0.0'));
+      expect(l10n.offlineBadge, contains('Rosava v2.0.1'));
+      expect(l10n.todayLabel, isNotEmpty);
       expect(l10n.backupTitle, isNotEmpty);
       expect(l10n.exportBackup, isNotEmpty);
       expect(l10n.restoreBackup, isNotEmpty);

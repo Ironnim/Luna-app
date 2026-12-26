@@ -211,7 +211,7 @@
   "reminderBbtTitle": "દૈનિક BBT લૉગિંગ",
   "reminderBbtSub": "દરરોજ સવારે {time} વાગ્યે",
   "changeTime": "સમય બદલો ({time})",
-  "offlineBadge": "Rosava v2.0.0 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.",
+  "offlineBadge": "Rosava v2.0.1 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.",
   "themePinkCoral": "પિંક કોરલ",
   "themePinkCoralSub": "ગરમ બ્લશ અને કોરલ રોઝ",
   "themeLavender": "લૅવેન્ડર અને વ્હાઈટ",
@@ -265,5 +265,6 @@
   "emptyHistoryBody": "સાયકલ લંબાઈ અને અવધિના વલણો જોવા ઓછામાં ઓછા બે પીરિયડ લૉગ કરો.",
   "emptyPatternsAction": "દૈનિક લૉગ ખોલો",
   "emptyTestsBody": "તમારો LH સર્જ ટ્રેક કરવા અને ઓવ્યુલેશન ચોક્કસ કરવા પહેલી સ્ટ્રિપ સ્કેન કરો.",
-  "scanFirstLhStrip": "પહેલી સ્ટ્રિપ સ્કેન કરો"
+  "scanFirstLhStrip": "પહેલી સ્ટ્રિપ સ્કેન કરો",
+  "todayLabel": "આજે"
 }

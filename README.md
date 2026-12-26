@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon/app_icon.png" width="112" height="112" alt="Rosava app icon" />
+  <img src="docs/social-preview.jpg" alt="Rosava — 100% Offline, Privacy-First Period, Ovulation, BBT &amp; Pregnancy Tracker for Android" width="100%" />
 </p>
 
 <h1 align="center">Rosava</h1>

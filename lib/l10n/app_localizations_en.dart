@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Rosava v2.0.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
+      'Rosava v2.0.1 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
 
   @override
   String get themePinkCoral => 'Pink Coral';
@@ -972,4 +972,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanFirstLhStrip => 'Scan First Strip';
+
+  @override
+  String get todayLabel => 'Today';
 }
