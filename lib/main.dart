@@ -61,7 +61,7 @@ class _LunaAppState extends State<LunaApp> with WidgetsBindingObserver {
         final palette = _state.palette;
         final locale = Locale(_state.profile.languageCode);
         return MaterialApp(
-          title: 'Luna',
+          title: 'Rosava',
           debugShowCheckedModeBanner: false,
           locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,

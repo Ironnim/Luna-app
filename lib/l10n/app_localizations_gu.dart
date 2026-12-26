@@ -10,7 +10,7 @@ class AppLocalizationsGu extends AppLocalizations {
   AppLocalizationsGu([String locale = 'gu']) : super(locale);
 
   @override
-  String get appName => 'Luna';
+  String get appName => 'Rosava';
 
   @override
   String get navHome => 'હોમ';
@@ -436,7 +436,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get timerCanceledSnack => 'ટાઈમર રદ કરવામાં આવ્યો.';
 
   @override
-  String get timerNotifTitle => 'Luna · બદલવાનો સમય';
+  String get timerNotifTitle => 'Rosava · બદલવાનો સમય';
 
   @override
   String timerNotifBody(int hours) {
@@ -444,14 +444,14 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String get restockNotifTitle => 'Luna · બેગ તૈયાર રાખો';
+  String get restockNotifTitle => 'Rosava · બેગ તૈયાર રાખો';
 
   @override
   String get restockNotifBody =>
       'અંદાજે 2 દિવસમાં પિરિયડ સંભવિત — જરૂરી સામાન સાથે રાખો.';
 
   @override
-  String get periodNotifTitle => 'Luna · પિરિયડ રિમાઇન્ડર';
+  String get periodNotifTitle => 'Rosava · પિરિયડ રિમાઇન્ડર';
 
   @override
   String periodNotifBody(int days) {
@@ -459,14 +459,14 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String get fertileNotifTitle => 'Luna · ફર્ટાઈલ વિન્ડો';
+  String get fertileNotifTitle => 'Rosava · ફર્ટાઈલ વિન્ડો';
 
   @override
   String get fertileNotifBody =>
       'તમારી અંદાજિત ફર્ટાઈલ વિન્ડો આજથી શરૂ થાય છે.';
 
   @override
-  String get bbtNotifTitle => 'Luna · સવારનું BBT';
+  String get bbtNotifTitle => 'Rosava · સવારનું BBT';
 
   @override
   String get bbtNotifBody => 'પથારી છોડતા પહેલા તમારું તાપમાન નોંધો.';
@@ -537,7 +537,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get cyclePatternsEmpty =>
-      'થોડાં ચક્રો સુધી રોજનાં લક્ષણો નોંધતા રહો, Luna અહીં સરળ પેટર્ન બતાવશે.';
+      'થોડાં ચક્રો સુધી રોજનાં લક્ષણો નોંધતા રહો, Rosava અહીં સરળ પેટર્ન બતાવશે.';
 
   @override
   String patternPrePeriod(String symptoms, int count, int total) {
@@ -756,7 +756,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Luna v1.2.0 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.';
+      'Rosava v2.0.0 · સંપૂર્ણ ઑફલાઇન.\nકોઈ INTERNET પરવાનગી નથી, કોઈ ક્લાઉડ, જાહેરાત કે ટ્રેકિંગ નથી.';
 
   @override
   String get themePinkCoral => 'પિંક કોરલ';

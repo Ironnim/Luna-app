@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Luna';
+  String get appName => 'Rosava';
 
   @override
   String get navHome => 'Home';
@@ -249,7 +249,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phasePeriodTip2 =>
-      'Log flow intensity daily so Luna refines your usual period length.';
+      'Log flow intensity daily so Rosava refines your usual period length.';
 
   @override
   String get phasePeriodHormones =>
@@ -449,7 +449,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timerCanceledSnack => 'Product change timer canceled.';
 
   @override
-  String get timerNotifTitle => 'Luna · Time to refresh';
+  String get timerNotifTitle => 'Rosava · Time to refresh';
 
   @override
   String timerNotifBody(int hours) {
@@ -457,14 +457,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get restockNotifTitle => 'Luna · Restock your bag';
+  String get restockNotifTitle => 'Rosava · Restock your bag';
 
   @override
   String get restockNotifBody =>
       'Period likely in 2 days — keep supplies handy.';
 
   @override
-  String get periodNotifTitle => 'Luna · Period reminder';
+  String get periodNotifTitle => 'Rosava · Period reminder';
 
   @override
   String periodNotifBody(int days) {
@@ -472,13 +472,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fertileNotifTitle => 'Luna · Fertile window';
+  String get fertileNotifTitle => 'Rosava · Fertile window';
 
   @override
   String get fertileNotifBody => 'Your estimated fertile window begins today.';
 
   @override
-  String get bbtNotifTitle => 'Luna · Morning BBT check';
+  String get bbtNotifTitle => 'Rosava · Morning BBT check';
 
   @override
   String get bbtNotifBody =>
@@ -551,7 +551,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cyclePatternsEmpty =>
-      'Keep logging daily symptoms across a couple of cycles and Luna will highlight gentle patterns here.';
+      'Keep logging daily symptoms across a couple of cycles and Rosava will highlight gentle patterns here.';
 
   @override
   String patternPrePeriod(String symptoms, int count, int total) {
@@ -724,7 +724,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinEnabledSub => 'Tap to change or remove PIN';
 
   @override
-  String get pinDisabledSub => 'Protect Luna on launch';
+  String get pinDisabledSub => 'Protect Rosava on launch';
 
   @override
   String get biometricUnlock => 'Biometric Unlock';
@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Luna v1.2.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
+      'Rosava v2.0.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
 
   @override
   String get themePinkCoral => 'Pink Coral';

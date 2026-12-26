@@ -105,7 +105,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Luna'**
+  /// **'Rosava'**
   String get appName;
 
   /// No description provided for @navHome.
@@ -495,7 +495,7 @@ abstract class AppLocalizations {
   /// No description provided for @phasePeriodTip2.
   ///
   /// In en, this message translates to:
-  /// **'Log flow intensity daily so Luna refines your usual period length.'**
+  /// **'Log flow intensity daily so Rosava refines your usual period length.'**
   String get phasePeriodTip2;
 
   /// No description provided for @phasePeriodHormones.
@@ -807,7 +807,7 @@ abstract class AppLocalizations {
   /// No description provided for @timerNotifTitle.
   ///
   /// In en, this message translates to:
-  /// **'Luna · Time to refresh'**
+  /// **'Rosava · Time to refresh'**
   String get timerNotifTitle;
 
   /// No description provided for @timerNotifBody.
@@ -819,7 +819,7 @@ abstract class AppLocalizations {
   /// No description provided for @restockNotifTitle.
   ///
   /// In en, this message translates to:
-  /// **'Luna · Restock your bag'**
+  /// **'Rosava · Restock your bag'**
   String get restockNotifTitle;
 
   /// No description provided for @restockNotifBody.
@@ -831,7 +831,7 @@ abstract class AppLocalizations {
   /// No description provided for @periodNotifTitle.
   ///
   /// In en, this message translates to:
-  /// **'Luna · Period reminder'**
+  /// **'Rosava · Period reminder'**
   String get periodNotifTitle;
 
   /// No description provided for @periodNotifBody.
@@ -843,7 +843,7 @@ abstract class AppLocalizations {
   /// No description provided for @fertileNotifTitle.
   ///
   /// In en, this message translates to:
-  /// **'Luna · Fertile window'**
+  /// **'Rosava · Fertile window'**
   String get fertileNotifTitle;
 
   /// No description provided for @fertileNotifBody.
@@ -855,7 +855,7 @@ abstract class AppLocalizations {
   /// No description provided for @bbtNotifTitle.
   ///
   /// In en, this message translates to:
-  /// **'Luna · Morning BBT check'**
+  /// **'Rosava · Morning BBT check'**
   String get bbtNotifTitle;
 
   /// No description provided for @bbtNotifBody.
@@ -981,7 +981,7 @@ abstract class AppLocalizations {
   /// No description provided for @cyclePatternsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Keep logging daily symptoms across a couple of cycles and Luna will highlight gentle patterns here.'**
+  /// **'Keep logging daily symptoms across a couple of cycles and Rosava will highlight gentle patterns here.'**
   String get cyclePatternsEmpty;
 
   /// No description provided for @patternPrePeriod.
@@ -1287,7 +1287,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinDisabledSub.
   ///
   /// In en, this message translates to:
-  /// **'Protect Luna on launch'**
+  /// **'Protect Rosava on launch'**
   String get pinDisabledSub;
 
   /// No description provided for @biometricUnlock.
@@ -1371,7 +1371,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineBadge.
   ///
   /// In en, this message translates to:
-  /// **'Luna v1.2.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.'**
+  /// **'Rosava v2.0.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.'**
   String get offlineBadge;
 
   /// No description provided for @themePinkCoral.

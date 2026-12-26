@@ -78,32 +78,32 @@ jobs:
       - name: Build signed release APK
         run: |
           flutter build apk --release
-          cp -f build/app/outputs/flutter-apk/app-release.apk Luna-release.apk
+          cp -f build/app/outputs/flutter-apk/app-release.apk Rosava-release.apk
 
       - name: Verify APK signature and offline-only permissions
         shell: bash
         run: |
           set -euo pipefail
           BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
-          CERT_INFO=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs Luna-release.apk)
+          CERT_INFO=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs Rosava-release.apk)
           echo "${CERT_INFO}" | grep -E "(Verifies|Verified using v2|Signer #1 certificate SHA-256)"
           echo "${CERT_INFO}" | grep -qi "${EXPECTED_CERT_SHA256}" || {
-            echo "ERROR: APK certificate SHA-256 does not match persistent Luna release key!"
+            echo "ERROR: APK certificate SHA-256 does not match persistent Rosava release key!"
             exit 1
           }
-          if "${BUILD_TOOLS_DIR}/aapt" dump permissions Luna-release.apk | grep -qi "android.permission.INTERNET"; then
+          if "${BUILD_TOOLS_DIR}/aapt" dump permissions Rosava-release.apk | grep -qi "android.permission.INTERNET"; then
             echo "ERROR: INTERNET permission detected in release APK!"
             exit 1
           fi
           echo "CONFIRMED: Signed with persistent release key & zero INTERNET permission."
-          sha256sum Luna-release.apk
+          sha256sum Rosava-release.apk
 
-      - name: Publish GitHub Release with Luna-release.apk
+      - name: Publish GitHub Release with Rosava-release.apk
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: Luna ${{ steps.meta.outputs.tag }}
-          files: Luna-release.apk
+          name: Rosava ${{ steps.meta.outputs.tag }}
+          files: Rosava-release.apk
           generate_release_notes: true
 
       - name: Clean up ephemeral signing files

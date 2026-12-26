@@ -364,7 +364,7 @@ void main() {
     await tester.pumpWidget(wrap(state, OnboardingScreen(state: state)));
     await settleFrames();
 
-    expect(find.text('Meet Luna'), findsOneWidget);
+    expect(find.text('Meet Rosava'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'Slide 1 overflow');
     await tester.tap(find.text("Let's begin"));
     await settleFrames();

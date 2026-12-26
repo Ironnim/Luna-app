@@ -105,7 +105,7 @@ class _LunaLockScreenState extends State<LunaLockScreen> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Luna is locked',
+                'Rosava is locked',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 6),

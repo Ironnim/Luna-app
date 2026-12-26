@@ -327,12 +327,23 @@ void main() {
       final state = await makeState(db);
       final exportedJson = state.exportBackupJson(exportedAt: DateTime.utc(2026, 12, 26));
 
-      // Verify secret lock credentials are NOT written into plaintext backup JSON.
+      // Verify Rosava filename prefix and app identifier, plus no secret lock credentials.
+      expect(
+        BackupService.backupFileName(DateTime.utc(2026, 12, 26)),
+        'rosava_backup_2026-12-26.json',
+      );
       final decoded = jsonDecode(exportedJson) as Map<String, dynamic>;
+      expect(decoded['app'], 'Rosava');
       final rawProfile = (decoded['data'] as Map<String, dynamic>)['profile'] as Map<String, dynamic>;
       expect(rawProfile.containsKey('pin_hash'), isFalse);
       expect(rawProfile.containsKey('pin_salt'), isFalse);
       expect(rawProfile.containsKey('biometric_enabled'), isFalse);
+
+      // Verify legacy Luna backups (luna_backup_*.json with "app": "Luna") remain restorable.
+      final legacyLunaJson = jsonEncode(Map<String, dynamic>.of(decoded)..['app'] = 'Luna');
+      final legacyParsed = BackupService.parseAndValidate(legacyLunaJson);
+      expect(legacyParsed.cycleCount, 2);
+      expect(legacyParsed.profile.displayName, 'Ananya');
 
       // Simulate wiping user data on device (keeping a device-local PIN/biometric).
       await db.replaceAllData(
@@ -400,13 +411,13 @@ void main() {
         throwsA(isA<BackupValidationException>()),
       );
       expect(
-        () => BackupService.parseAndValidate('{"app":"Luna","schemaVersion":99,"data":{}}'),
+        () => BackupService.parseAndValidate('{"app":"Rosava","schemaVersion":99,"data":{}}'),
         throwsA(isA<BackupValidationException>()),
       );
       expect(
         () => BackupService.parseAndValidate(
           jsonEncode({
-            'app': 'Luna',
+            'app': 'Rosava',
             'schemaVersion': 1,
             'data': {
               'profile': <String, dynamic>{},

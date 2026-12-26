@@ -45,7 +45,8 @@ class LunaBackupData {
 /// Never transmits data off-device on its own; uses only Android's local share
 /// sheet / SAF document picker under user control.
 class BackupService {
-  static const String appIdentifier = 'Luna';
+  static const String appIdentifier = 'Rosava';
+  static const Set<String> acceptedAppIdentifiers = {'Rosava', 'Luna'};
   static const int currentSchemaVersion = 1;
   static final RegExp _isoDatePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
@@ -54,10 +55,10 @@ class BackupService {
     final y = d.year.toString().padLeft(4, '0');
     final m = d.month.toString().padLeft(2, '0');
     final day = d.day.toString().padLeft(2, '0');
-    return 'luna_backup_$y-$m-$day.json';
+    return 'rosava_backup_$y-$m-$day.json';
   }
 
-  /// Serializes all non-secret Luna user data into a pretty-printed versioned
+  /// Serializes all non-secret Rosava user data into a pretty-printed versioned
   /// JSON string. Device lock secrets (`pin_hash`, `pin_salt`, `biometric_enabled`)
   /// are intentionally excluded so plaintext backup files never expose PIN hashes.
   static String encodeBackup({
@@ -91,6 +92,7 @@ class BackupService {
 
   /// Validates structure, schema version, and field types before returning
   /// typed domain models ready for atomic transactional import.
+  /// Accepts both `Rosava` and legacy `Luna` backup files seamlessly.
   static LunaBackupData parseAndValidate(
     String rawJson, {
     UserProfile? preserveSecurityFrom,
@@ -110,9 +112,9 @@ class BackupService {
       throw const BackupValidationException('Backup root must be a JSON object.');
     }
 
-    if (decoded['app'] != appIdentifier) {
+    if (!acceptedAppIdentifiers.contains(decoded['app'])) {
       throw const BackupValidationException(
-        'This file does not appear to be a Luna backup.',
+        'This file does not appear to be a Rosava backup.',
       );
     }
 

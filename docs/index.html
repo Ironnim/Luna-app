@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rosava — 100% Offline, Private Period, Ovulation &amp; BBT Tracker for Android</title>
+  <meta name="description" content="Rosava is a free, open-source, 100% offline period tracker for Android with ovulation predictions, BBT coverline charting, on-device LH strip scanning, and pregnancy mode. Zero cloud, ads, or accounts. Available in EN, FR, HI &amp; GU." />
+  <meta name="keywords" content="Rosava, offline period tracker android, private cycle tracker, open source ovulation BBT app, LH strip scanner, pregnancy tracker, FOSS android health app, menstrual calendar" />
+  <link rel="canonical" href="https://ironnim.github.io/rosava-period-tracker/" />
+  <meta name="theme-color" content="#120B18" />
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Rosava — 100% Offline Period, Ovulation &amp; BBT Tracker" />
+  <meta property="og:description" content="A private, open-source Android cycle tracker with zero INTERNET permission, zero cloud, zero ads, and full EN/FR/HI/GU support." />
+  <meta property="og:url" content="https://ironnim.github.io/rosava-period-tracker/" />
+  <meta property="og:image" content="https://ironnim.github.io/rosava-period-tracker/assets/app_icon.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Rosava — Offline Period &amp; Ovulation Tracker for Android" />
+  <meta name="twitter:description" content="100% on-device SQLite privacy, BBT + LH strip scanner, 3-state period logging, and Obtainium auto-updates. MIT open source." />
+  <meta name="twitter:image" content="https://ironnim.github.io/rosava-period-tracker/assets/app_icon.png" />
+
+  <link rel="icon" type="image/png" href="./assets/app_icon.png" />
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Rosava",
+    "operatingSystem": "Android 7.0+",
+    "applicationCategory": "HealthApplication",
+    "description": "100% offline, privacy-first, open-source Android period, ovulation, BBT, LH strip scanner, and pregnancy tracker built with Flutter. Zero cloud, ads, or accounts.",
+    "url": "https://ironnim.github.io/rosava-period-tracker/",
+    "downloadUrl": "https://github.com/Ironnim/rosava-period-tracker/releases/latest",
+    "license": "https://opensource.org/licenses/MIT",
+    "inLanguage": ["en", "fr", "hi", "gu"],
+    "softwareVersion": "2.0.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Ironnim",
+      "url": "https://github.com/Ironnim"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #120B18;
+      --bg-elev: #1B1224;
+      --surface: #23182E;
+      --border: rgba(244, 124, 152, 0.22);
+      --coral: #F0627D;
+      --coral-strong: #D43A5B;
+      --teal: #26A69A;
+      --indigo: #6C7BFF;
+      --amber: #F2A65A;
+      --text: #F9F3F7;
+      --muted: #CBBBD1;
+      --radius: 24px;
+      --max: 1080px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(900px 540px at 14% 8%, rgba(240, 98, 125, 0.16), transparent 65%),
+        radial-gradient(760px 520px at 88% 22%, rgba(108, 123, 255, 0.14), transparent 65%),
+        radial-gradient(840px 560px at 50% 92%, rgba(38, 166, 154, 0.11), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(100% - 2rem, var(--max));
+      margin-inline: auto;
+    }
+
+    header {
+      padding: 1.25rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    nav a:hover, nav a:focus-visible {
+      color: var(--text);
+    }
+
+    .hero {
+      padding: 3.5rem 0 2.75rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-icon {
+      width: 112px;
+      height: 112px;
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(240, 98, 125, 0.28);
+      margin-bottom: 1.5rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(38, 166, 154, 0.16);
+      border: 1px solid rgba(38, 166, 154, 0.42);
+      color: #8FE5DC;
+      margin-bottom: 1.1rem;
+    }
+
+    h1 {
+      margin: 0 0 0.85rem;
+      font-size: clamp(2.15rem, 5vw, 3.6rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      max-width: 16ch;
+    }
+
+    h1 span {
+      background: linear-gradient(120deg, var(--coral), #FF9AA8 60%, var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      margin: 0 auto 2rem;
+      max-width: 60ch;
+      font-size: clamp(1.02rem, 2.2vw, 1.2rem);
+      color: var(--muted);
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 50px;
+      padding: 0.8rem 1.45rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: var(--coral-strong);
+      color: #FFFFFF;
+      box-shadow: 0 12px 30px rgba(240, 98, 125, 0.34);
+    }
+
+    .btn-primary:hover {
+      background: #E14767;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(240, 98, 125, 0.55);
+    }
+
+    .hero-meta {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .palette-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.7rem;
+      margin: 2.25rem 0 0;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: rgba(35, 24, 46, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 0.38rem 0.85rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    section {
+      padding: 3rem 0;
+    }
+
+    .section-title {
+      text-align: center;
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.55rem, 3.2vw, 2.15rem);
+      letter-spacing: -0.02em;
+    }
+
+    .section-sub {
+      text-align: center;
+      margin: 0 auto 2.1rem;
+      max-width: 58ch;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card {
+      background: rgba(35, 24, 46, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+    }
+
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      font-size: 1.15rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.08rem;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    .obtainium-box {
+      background: linear-gradient(135deg, rgba(240, 98, 125, 0.14), rgba(108, 123, 255, 0.12));
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 760px) {
+      .obtainium-box {
+        grid-template-columns: 1fr;
+        padding: 1.5rem;
+      }
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    .code-box {
+      background: #0D0812;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 0.9rem 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      color: #FFD1DC;
+      overflow-x: auto;
+      word-break: break-all;
+    }
+
+    .langs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .lang-chip {
+      padding: 0.65rem 1.25rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 2rem 0 3rem;
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: #FF9EB1;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="#top">
+        <img src="./assets/app_icon.png" alt="Rosava icon" width="36" height="36" />
+        <span>Rosava</span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="#privacy">Privacy</a>
+        <a href="#features">Features</a>
+        <a href="#obtainium">Obtainium</a>
+        <a href="#languages">Languages</a>
+        <a href="https://github.com/Ironnim/rosava-period-tracker">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <img class="hero-icon" src="./assets/app_icon.png" alt="Rosava Android period tracker app icon" width="112" height="112" />
+        <div class="pill">● Zero INTERNET Permission · MIT Open Source</div>
+        <h1>Private Cycle Tracking, <span>Truly Offline</span></h1>
+        <p class="subtitle">
+          <strong>Rosava</strong> is a clean, ad-free Android period, ovulation, BBT &amp; pregnancy tracker stored 100% locally in SQLite. No cloud sync, no accounts, no telemetry—ever.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/Ironnim/rosava-period-tracker/releases/latest">
+            Download Latest APK
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Ironnim/rosava-period-tracker">
+            View Source on GitHub
+          </a>
+        </div>
+        <div class="hero-meta">
+          <code>Rosava-release.apk</code> · Android 7.0+ (API 24) · Verified persistent signature
+        </div>
+
+        <div class="palette-bar" aria-label="Semantic cycle chart colors">
+          <span class="swatch"><span class="dot" style="background: var(--coral);"></span>Period &amp; Estrogen</span>
+          <span class="swatch"><span class="dot" style="background: var(--teal);"></span>Fertile Window</span>
+          <span class="swatch"><span class="dot" style="background: var(--indigo);"></span>Ovulation &amp; LH Peak</span>
+          <span class="swatch"><span class="dot" style="background: var(--amber);"></span>Progesterone &amp; BBT Shift</span>
+        </div>
+      </section>
+
+      <section id="privacy">
+        <h2 class="section-title">Built for Privacy First</h2>
+        <p class="section-sub">Your reproductive health history belongs on your device—not on an ad network or third-party server.</p>
+        <div class="grid">
+          <article class="card">
+            <div class="card-badge" style="background: rgba(38,166,154,0.18); color: #8FE5DC;">🔒</div>
+            <h3>No INTERNET Permission</h3>
+            <p>Explicitly stripped from the Android manifest and automatically audited with <code>aapt</code> inside every GitHub Actions release build.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(240,98,125,0.18); color: #FFA2B5;">🛡️</div>
+            <h3>App Lock &amp; Biometrics</h3>
+            <p>Optional 4-digit salted SHA-256 PIN lock plus fingerprint/face unlock when launching or returning to the app.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(242,166,90,0.18); color: #FFD09E;">💾</div>
+            <h3>Local JSON Backup &amp; Restore</h3>
+            <p>Export a versioned JSON copy via Android share sheet anytime, with atomic transactional restore and 30-day reminder badges.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2 class="section-title">Everything You Need, Without Clutter</h2>
+        <p class="section-sub">Designed with accessible WCAG AA contrast, 48dp touch targets, optimistic updates, and reduced-motion support.</p>
+        <div class="grid">
+          <article class="card">
+            <div class="card-badge" style="background: rgba(240,98,125,0.18); color: #FFA2B5;">💧</div>
+            <h3>Smart 3-State Period Bar</h3>
+            <p>Log Day 1 to mark usual days, tap <em>No Bleeding / Ended</em> to clear remaining days early, or add strictly <em>+1 Day</em> when your flow runs longer.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(108,123,255,0.18); color: #B4BCFF;">🧪</div>
+            <h3>On-Device LH Strip Scanner</h3>
+            <p>Pure-Dart T/C pixel-intensity analyzer tags <strong>Low / High / Peak</strong> offline, compresses photos to WebP, and feeds peak overrides straight into predictions.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(242,166,90,0.18); color: #FFD09E;">📈</div>
+            <h3>BBT Coverline &amp; Trends</h3>
+            <p>Dual-axis BBT + LH overlay chart (°C / °F), automatic 3-over-6 thermal shift detection, irregular-cycle alerts, and reflection tags.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(38,166,154,0.18); color: #8FE5DC;">✨</div>
+            <h3>Phase Insights &amp; 3 Modes</h3>
+            <p>Switch seamlessly between <strong>Track Cycle</strong>, <strong>Trying to Conceive (TTC)</strong>, and <strong>Pregnancy</strong> with concise <em>"Now What?"</em> tips.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(108,123,255,0.18); color: #B4BCFF;">🌙</div>
+            <h3>Midnight Plum &amp; 4 Light Themes</h3>
+            <p>Instant dark-mode moon toggle plus Pink Coral, Lavender &amp; White, Soft Sage, and Warm Peach—keeping the high-contrast 4-color graph palette consistent.</p>
+          </article>
+          <article class="card">
+            <div class="card-badge" style="background: rgba(240,98,125,0.18); color: #FFA2B5;">⏱️</div>
+            <h3>Smart Local Reminders</h3>
+            <p>Offline alerts for upcoming periods, restocking supplies 2 days early, fertile window start, daily BBT logging, and an active-period 4h/6h/8h timer.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="obtainium">
+        <div class="obtainium-box">
+          <div>
+            <h2 style="margin: 0 0 0.5rem; font-size: 1.55rem;">Auto-Updates via Obtainium</h2>
+            <p style="margin: 0 0 1rem; color: var(--muted);">
+              Skip Google Play and receive signed <strong>Rosava-release.apk</strong> updates directly from GitHub Releases. Existing Luna installs update cleanly in place without losing local cycle data.
+            </p>
+            <a class="btn btn-secondary" href="https://github.com/ImranR98/Obtainium">Get Obtainium →</a>
+          </div>
+          <div>
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-bottom: 0.45rem;">PASTE INTO OBTAINIUM → ADD APP</div>
+            <div class="code-box">https://github.com/Ironnim/rosava-period-tracker</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="languages">
+        <h2 class="section-title">Speak Your Language</h2>
+        <p class="section-sub">Switch instantly inside Settings—no restart required, persisted locally.</p>
+        <div class="langs">
+          <span class="lang-chip">English</span>
+          <span class="lang-chip">Français</span>
+          <span class="lang-chip">हिन्दी</span>
+          <span class="lang-chip">ગુજરાતી</span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        <strong>Rosava</strong> · MIT Open Source © 2026 Ironnim ·
+        <a href="https://github.com/Ironnim/rosava-period-tracker/releases/latest">Releases</a> ·
+        <a href="https://github.com/Ironnim/rosava-period-tracker/blob/main/LICENSE">MIT License</a> ·
+        <a href="https://github.com/Ironnim/rosava-period-tracker">Source Code</a>
+      </p>
+      <p style="font-size: 0.8rem; margin-top: 0.4rem;">This landing page loads zero external scripts, fonts, cookies, or trackers.</p>
+    </footer>
+  </div>
+</body>
+</html>

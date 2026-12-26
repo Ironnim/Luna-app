@@ -41,7 +41,7 @@ class SecurityService {
   Future<bool> authenticateBiometric() async {
     try {
       return await _auth.authenticate(
-        localizedReason: 'Unlock Luna to view your private cycle data',
+        localizedReason: 'Unlock Rosava to view your private cycle data',
         biometricOnly: true,
         persistAcrossBackgrounding: true,
       );

@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "Luna",
+  "appName": "Rosava",
   "navHome": "Home",
   "navCalendar": "Calendar",
   "navCharts": "Charts",
@@ -171,7 +171,7 @@
   "gotItButton": "Got it",
   "phasePeriodSummary": "Your uterus is shedding its lining and hormone levels are at their calmest baseline.",
   "phasePeriodTip1": "Prioritize warm drinks, iron-rich foods, and gentle movement.",
-  "phasePeriodTip2": "Log flow intensity daily so Luna refines your usual period length.",
+  "phasePeriodTip2": "Log flow intensity daily so Rosava refines your usual period length.",
   "phasePeriodHormones": "Estrogen and progesterone dip low at the start of Cycle Day 1, triggering bleeding. By days 3–5, FSH quietly nudges new follicles to begin growing.",
   "phasePeriodSymptoms": "Mild prostaglandins cause uterine contractions (cramps), lower backache, or fatigue, especially during the heaviest first 1–2 days.",
   "phasePeriodNormal": "Periods typically last 2–7 days with heavier flow early on and lighter spotting as they wrap up. Severe pain that disrupts daily life is worth checking with a clinician.",
@@ -309,7 +309,7 @@
     }
   },
   "timerCanceledSnack": "Product change timer canceled.",
-  "timerNotifTitle": "Luna · Time to refresh",
+  "timerNotifTitle": "Rosava · Time to refresh",
   "timerNotifBody": "Friendly reminder: it has been {hours} hours—check or change your pad, tampon, or cup.",
   "@timerNotifBody": {
     "placeholders": {
@@ -318,9 +318,9 @@
       }
     }
   },
-  "restockNotifTitle": "Luna · Restock your bag",
+  "restockNotifTitle": "Rosava · Restock your bag",
   "restockNotifBody": "Period likely in 2 days — keep supplies handy.",
-  "periodNotifTitle": "Luna · Period reminder",
+  "periodNotifTitle": "Rosava · Period reminder",
   "periodNotifBody": "Your period is estimated to start in {days} days.",
   "@periodNotifBody": {
     "placeholders": {
@@ -329,9 +329,9 @@
       }
     }
   },
-  "fertileNotifTitle": "Luna · Fertile window",
+  "fertileNotifTitle": "Rosava · Fertile window",
   "fertileNotifBody": "Your estimated fertile window begins today.",
-  "bbtNotifTitle": "Luna · Morning BBT check",
+  "bbtNotifTitle": "Rosava · Morning BBT check",
   "bbtNotifBody": "Log your basal body temperature before getting out of bed.",
   "chartsTitle": "Charts & Trends",
   "chartsSubtitle": "BBT shift, LH surge & cycle history",
@@ -376,7 +376,7 @@
     }
   },
   "cyclePatternsTitle": "Cycle Patterns",
-  "cyclePatternsEmpty": "Keep logging daily symptoms across a couple of cycles and Luna will highlight gentle patterns here.",
+  "cyclePatternsEmpty": "Keep logging daily symptoms across a couple of cycles and Rosava will highlight gentle patterns here.",
   "patternPrePeriod": "{symptoms} often appear 1–2 days before your period ({count} of {total} cycles).",
   "@patternPrePeriod": {
     "placeholders": {
@@ -495,7 +495,7 @@
   "pinEnabled": "PIN Lock enabled",
   "setPin": "Set 4-Digit PIN",
   "pinEnabledSub": "Tap to change or remove PIN",
-  "pinDisabledSub": "Protect Luna on launch",
+  "pinDisabledSub": "Protect Rosava on launch",
   "biometricUnlock": "Biometric Unlock",
   "biometricSub": "Fingerprint / Face unlock on launch",
   "remindersTitle": "Smart Local Reminders",
@@ -530,7 +530,7 @@
       }
     }
   },
-  "offlineBadge": "Luna v1.2.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.",
+  "offlineBadge": "Rosava v2.0.0 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.",
   "themePinkCoral": "Pink Coral",
   "themePinkCoralSub": "Warm blush & coral rose",
   "themeLavender": "Lavender & White",

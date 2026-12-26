@@ -26,13 +26,13 @@ class LunaReminderStrings {
   final String bbtBody;
 
   factory LunaReminderStrings.english(int daysBefore) => LunaReminderStrings(
-    periodTitle: 'Luna · Period reminder',
+    periodTitle: 'Rosava · Period reminder',
     periodBody: 'Your period is estimated to start in $daysBefore days.',
-    restockTitle: 'Luna · Restock your bag',
+    restockTitle: 'Rosava · Restock your bag',
     restockBody: 'Period likely in 2 days — keep supplies handy.',
-    fertileTitle: 'Luna · Fertile window',
+    fertileTitle: 'Rosava · Fertile window',
     fertileBody: 'Your estimated fertile window begins today.',
-    bbtTitle: 'Luna · Morning BBT check',
+    bbtTitle: 'Rosava · Morning BBT check',
     bbtBody: 'Log your basal body temperature before getting out of bed.',
   );
 }
@@ -54,7 +54,7 @@ class NotificationService {
   static const AndroidNotificationDetails _androidDetails =
       AndroidNotificationDetails(
     'luna_reminders',
-    'Luna Reminders',
+    'Rosava Reminders',
     channelDescription:
         'Private offline cycle, fertile window, supply, and BBT reminders',
     importance: Importance.high,

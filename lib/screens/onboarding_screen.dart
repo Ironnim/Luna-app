@@ -267,7 +267,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         children: [
                           Text(
                             _saving
-                                ? 'Preparing Luna...'
+                                ? 'Preparing Rosava...'
                                 : _step == 0
                                     ? "Let's begin"
                                     : isLast
@@ -362,7 +362,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 26),
           Text(
-            'Meet Luna',
+            'Meet Rosava',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: 34,
@@ -420,7 +420,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 24),
           Text(
-            'What should Luna\ncall you?',
+            'What should Rosava\ncall you?',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: 28,
@@ -496,7 +496,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Pick one to personalize Luna. Switch anytime later.',
+            'Pick one to personalize Rosava. Switch anytime later.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
           ),
@@ -542,7 +542,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Text(
             isPreg
                 ? 'Used locally to calculate weeks and trimester.'
-                : 'Helps Luna map your current Cycle Day right away.',
+                : 'Helps Rosava map your current Cycle Day right away.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
           ),
@@ -709,7 +709,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Luna learns automatically from the dates you log.',
+            'Rosava learns automatically from the dates you log.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 14),
           ),
