@@ -1371,7 +1371,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineBadge.
   ///
   /// In en, this message translates to:
-  /// **'Rosava v2.0.1 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.'**
+  /// **'Rosava v2.0.2 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.'**
   String get offlineBadge;
 
   /// No description provided for @themePinkCoral.

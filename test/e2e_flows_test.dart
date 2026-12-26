@@ -658,13 +658,121 @@ void main() {
       }
     });
 
-    testWidgets('Calendar opens directly on today week row, scrolls upward, and jumps back via Today pill', (tester) async {
+    testWidgets('Home date strip centers today pill on launch and re-centers on return to today or midnight rollover', (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final refToday = DateTime.utc(2026, 12, 26); // Saturday, row 3 (Sun 20 .. Sat 26)
+      final refToday = DateTime.utc(2026, 12, 26); // Saturday
+      final db = _InMemoryLunaDb()
+        ..profile = const UserProfile(displayName: 'Maya', onboardingDone: true)
+        ..periods = [
+          for (var i = 0; i < 5; i++)
+            PeriodDay(date: addDays(refToday, -14 + i), flow: FlowLevel.medium),
+        ];
+      final state = await makeState(db);
+      state.selectDate(refToday);
+
+      await tester.pumpWidget(
+        wrapApp(
+          state,
+          HomeScreen(
+            key: const ValueKey('home-strip-check'),
+            state: state,
+            onOpenTab: (_) {},
+            referenceToday: refToday,
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pump();
+
+      final stripFinder = find.byKey(const ValueKey('home-date-strip'));
+      final stripRect = tester.getRect(stripFinder);
+      final stripCenterX = stripRect.center.dx;
+
+      final todayPill = find.byKey(const ValueKey('strip-day-2026-12-26'));
+      final todayCenterX = tester.getRect(todayPill).center.dx;
+      // Today's pill is dead-center horizontally on frame 0 (never starts at day 16).
+      expect((todayCenterX - stripCenterX).abs(), lessThanOrEqualTo(1.0));
+
+      // Preceding (24, 25) and upcoming (27, 28) pills are simultaneously visible.
+      for (final d in ['2026-12-24', '2026-12-25', '2026-12-27', '2026-12-28']) {
+        final rect = tester.getRect(find.byKey(ValueKey('strip-day-$d')));
+        expect(rect.left, greaterThanOrEqualTo(stripRect.left - 1.0));
+        expect(rect.right, lessThanOrEqualTo(stripRect.right + 1.0));
+      }
+      expect(find.byKey(const ValueKey('strip-day-2026-12-16')), findsNothing);
+
+      // Drag far left so user browses earlier days, then verify returning to today re-centers.
+      await tester.drag(stripFinder, const Offset(300, 0));
+      await tester.pump();
+      final scrolledOffset = tester
+          .state<ScrollableState>(
+            find.descendant(of: stripFinder, matching: find.byType(Scrollable)),
+          )
+          .position
+          .pixels;
+      expect(scrolledOffset, lessThan(350));
+
+      state.selectDate(addDays(refToday, -2));
+      await tester.pumpWidget(
+        wrapApp(
+          state,
+          HomeScreen(
+            key: const ValueKey('home-strip-check'),
+            state: state,
+            onOpenTab: (_) {},
+            referenceToday: refToday,
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pump();
+      state.selectDate(refToday);
+      await tester.pumpWidget(
+        wrapApp(
+          state,
+          HomeScreen(
+            key: const ValueKey('home-strip-check'),
+            state: state,
+            onOpenTab: (_) {},
+            referenceToday: refToday,
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect((tester.getRect(todayPill).center.dx - stripCenterX).abs(), lessThanOrEqualTo(1.0));
+
+      // Crossing midnight shifts today to Dec 27 and re-centers on Dec 27.
+      final nextDay = DateTime.utc(2026, 12, 27);
+      await tester.pumpWidget(
+        wrapApp(
+          state,
+          HomeScreen(
+            key: const ValueKey('home-strip-check'),
+            state: state,
+            onOpenTab: (_) {},
+            referenceToday: nextDay,
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final nextDayPill = find.byKey(const ValueKey('strip-day-2026-12-27'));
+      expect((tester.getRect(nextDayPill).center.dx - stripCenterX).abs(), lessThanOrEqualTo(1.0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Calendar frames full current month centered with 1 trailing prior-month row above and next month below', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final refToday = DateTime.utc(2026, 12, 26); // Saturday
       final db = _InMemoryLunaDb()
         ..profile = const UserProfile(displayName: 'Maya', onboardingDone: true)
         ..periods = [
@@ -686,37 +794,61 @@ void main() {
       );
       await tester.pump();
 
-      final listTop = tester.getTopLeft(find.byKey(const ValueKey('calendar-list'))).dy;
-      final todayTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-26'))).dy;
-      final sunTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-20'))).dy;
-      final nextWeekTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-27'))).dy;
+      final listRect = tester.getRect(find.byKey(const ValueKey('calendar-list')));
+      final novTrailingTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-11-29'))).dy;
+      final decHeaderRect = tester.getRect(find.text('December 2026'));
+      final decFirstRect = tester.getRect(find.byKey(const ValueKey('cal-day-2026-12-01')));
+      final decTodayRect = tester.getRect(find.byKey(const ValueKey('cal-day-2026-12-26')));
+      final decLastRect = tester.getRect(find.byKey(const ValueKey('cal-day-2026-12-31')));
+      final janHeaderRect = tester.getRect(find.text('January 2027'));
+      final janWeek1Rect = tester.getRect(find.byKey(const ValueKey('cal-day-2027-01-01')));
+      final janWeek2Rect = tester.getRect(find.byKey(const ValueKey('cal-day-2027-01-09')));
 
-      // Exact top alignment: today's week row (Sun 20 .. Sat 26) starts right at the top of the list.
-      expect((sunTop - listTop).abs(), lessThanOrEqualTo(1.5));
-      expect((todayTop - listTop).abs(), lessThanOrEqualTo(1.5));
-      expect(nextWeekTop, greaterThan(todayTop));
-      // January 2027 sits directly below December's short final week.
-      expect(find.text('January 2027'), findsOneWidget);
-      // Earlier month November 2026 is NOT at the top of the viewport.
-      expect(find.byKey(const ValueKey('cal-day-2026-11-15')), findsNothing);
+      // Top: exactly 1 trailing week row from November sits right under the weekday divider.
+      expect((novTrailingTop - listRect.top).abs(), lessThanOrEqualTo(1.5));
+      // Middle: full current month header, day 1, today, and final week are simultaneously visible.
+      expect(decHeaderRect.top, greaterThan(novTrailingTop));
+      expect(decFirstRect.top, greaterThan(decHeaderRect.top));
+      expect(decTodayRect.bottom, lessThanOrEqualTo(listRect.bottom));
+      expect(decLastRect.bottom, lessThanOrEqualTo(listRect.bottom));
+      // Bottom: upcoming month header and first 2 week rows sit cleanly below December.
+      expect(janHeaderRect.top, greaterThan(decLastRect.bottom));
+      expect(janWeek1Rect.bottom, lessThanOrEqualTo(listRect.bottom));
+      expect(janWeek2Rect.bottom, lessThanOrEqualTo(listRect.bottom));
+      // Earlier November weeks are strictly above the visible viewport (even if cached in cacheExtent).
+      final nov28Finder = find.byKey(const ValueKey('cal-day-2026-11-28'));
+      if (nov28Finder.evaluate().isNotEmpty) {
+        expect(tester.getRect(nov28Finder).bottom, lessThanOrEqualTo(listRect.top));
+      }
+      final nov15Finder = find.byKey(const ValueKey('cal-day-2026-11-15'));
+      if (nov15Finder.evaluate().isNotEmpty) {
+        expect(tester.getRect(nov15Finder).bottom, lessThanOrEqualTo(listRect.top));
+      }
 
-      // Scroll upward into past months — November 2026 becomes visible and Today pill activates.
+      // Today pill stays hidden when at the default current-month-centered position.
+      final todayOpacityFinder = find.ancestor(
+        of: find.byKey(const ValueKey('calendar-today-btn')),
+        matching: find.byType(AnimatedOpacity),
+      );
+      expect(tester.widget<AnimatedOpacity>(todayOpacityFinder).opacity, 0.0);
+
+      // Scroll upward into past months — November 2026 becomes visible and Today pill appears.
       await tester.drag(find.byKey(const ValueKey('calendar-list')), const Offset(0, 420));
       await tester.pumpAndSettle();
       expect(find.text('November 2026'), findsOneWidget);
+      expect(tester.widget<AnimatedOpacity>(todayOpacityFinder).opacity, 1.0);
 
-      final todayBtn = find.byKey(const ValueKey('calendar-today-btn'));
-      expect(todayBtn, findsOneWidget);
-      await tester.tap(todayBtn);
+      await tester.tap(find.byKey(const ValueKey('calendar-today-btn')));
       await tester.pumpAndSettle();
 
-      // Tapping Today returns right back to today's week row at the top edge.
-      final returnedTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-12-26'))).dy;
-      expect((returnedTop - listTop).abs(), lessThanOrEqualTo(1.5));
+      // Tapping Today returns right back to the exact current-month-centered view and hides Today again.
+      final returnedNovTop = tester.getTopLeft(find.byKey(const ValueKey('cal-day-2026-11-29'))).dy;
+      expect((returnedNovTop - listRect.top).abs(), lessThanOrEqualTo(1.5));
+      expect(tester.widget<AnimatedOpacity>(todayOpacityFinder).opacity, 0.0);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('switching Home -> Calendar -> scroll away -> Home -> Calendar lands on DateTime.now() week', (tester) async {
+    testWidgets('switching Home -> Calendar -> scroll away -> Home -> Calendar frames current month centered and Home centers today strip', (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -724,6 +856,13 @@ void main() {
 
       final now = todayDate();
       final todayIso = toIsoDate(now);
+      final firstOfMonth = DateTime.utc(now.year, now.month, 1);
+      final lastOfMonth = DateTime.utc(now.year, now.month + 1, 0);
+      final prevMonthLastDay = DateTime.utc(now.year, now.month, 0);
+      final prevMonthTrailingSun = addDays(prevMonthLastDay, -(prevMonthLastDay.weekday % 7));
+      final monthTitle = formatLocalizedDate(firstOfMonth, 'MMMM yyyy', 'en');
+      final nextMonthTitle = formatLocalizedDate(DateTime.utc(now.year, now.month + 1, 1), 'MMMM yyyy', 'en');
+
       final db = _InMemoryLunaDb()
         ..profile = const UserProfile(displayName: 'Maya', onboardingDone: true)
         ..periods = [
@@ -744,27 +883,41 @@ void main() {
       );
       await tester.pump();
 
-      // Switch Home -> Calendar.
+      // Home date strip starts centered on today's pill.
+      final homeStrip = find.byKey(const ValueKey('home-date-strip'));
+      final homeTodayPill = find.byKey(ValueKey('strip-day-$todayIso'));
+      expect(
+        (tester.getRect(homeTodayPill).center.dx - tester.getRect(homeStrip).center.dx).abs(),
+        lessThanOrEqualTo(1.0),
+      );
+
+      // Switch Home -> Calendar: full current month centered with trailing prev row and next month header.
       await tester.tap(find.text('Calendar').last);
       await tester.pump();
 
-      final listTop1 = tester.getTopLeft(find.byKey(const ValueKey('calendar-list'))).dy;
-      final todayTop1 = tester.getTopLeft(find.byKey(ValueKey('cal-day-$todayIso'))).dy;
-      expect((todayTop1 - listTop1).abs(), lessThanOrEqualTo(1.5));
+      final listRect1 = tester.getRect(find.byKey(const ValueKey('calendar-list')));
+      final prevRowTop1 = tester.getTopLeft(find.byKey(ValueKey('cal-day-${toIsoDate(prevMonthTrailingSun)}'))).dy;
+      expect((prevRowTop1 - listRect1.top).abs(), lessThanOrEqualTo(1.5));
+      expect(find.text(monthTitle), findsOneWidget);
+      expect(tester.getRect(find.byKey(ValueKey('cal-day-${toIsoDate(firstOfMonth)}'))).top, greaterThan(listRect1.top));
+      expect(tester.getRect(find.byKey(ValueKey('cal-day-$todayIso'))).bottom, lessThanOrEqualTo(listRect1.bottom));
+      expect(tester.getRect(find.byKey(ValueKey('cal-day-${toIsoDate(lastOfMonth)}'))).bottom, lessThanOrEqualTo(listRect1.bottom));
+      expect(find.text(nextMonthTitle), findsOneWidget);
 
       // Scroll far up into an earlier month.
       await tester.drag(find.byKey(const ValueKey('calendar-list')), const Offset(0, 700));
       await tester.pump();
 
-      // Switch back to Home, then back to Calendar -> must land right back on today's week row.
+      // Switch back to Home, then back to Calendar -> must land right back on current-month-centered view.
       await tester.tap(find.text('Home').last);
       await tester.pump();
       await tester.tap(find.text('Calendar').last);
       await tester.pump();
 
-      final listTop2 = tester.getTopLeft(find.byKey(const ValueKey('calendar-list'))).dy;
-      final todayTop2 = tester.getTopLeft(find.byKey(ValueKey('cal-day-$todayIso'))).dy;
-      expect((todayTop2 - listTop2).abs(), lessThanOrEqualTo(1.5));
+      final listRect2 = tester.getRect(find.byKey(const ValueKey('calendar-list')));
+      final prevRowTop2 = tester.getTopLeft(find.byKey(ValueKey('cal-day-${toIsoDate(prevMonthTrailingSun)}'))).dy;
+      expect((prevRowTop2 - listRect2.top).abs(), lessThanOrEqualTo(1.5));
+      expect(find.text(monthTitle), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

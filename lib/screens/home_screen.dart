@@ -15,17 +15,21 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.state,
     required this.onOpenTab,
+    this.referenceToday,
   });
 
   final AppState state;
   final ValueChanged<int> onOpenTab;
+
+  /// Optional override for deterministic widget tests. Defaults to [todayDate].
+  final DateTime? referenceToday;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final palette = state.palette;
     final mode = state.profile.mode;
-    final today = todayDate();
+    final today = dateOnly(referenceToday ?? todayDate());
     final activeDate = state.selectedDate;
     final pred = state.prediction;
     final preg = state.pregnancy;
@@ -1171,7 +1175,7 @@ class _EduSection extends StatelessWidget {
   }
 }
 
-class _WeekStripCard extends StatelessWidget {
+class _WeekStripCard extends StatefulWidget {
   const _WeekStripCard({
     required this.palette,
     required this.prediction,
@@ -1186,129 +1190,247 @@ class _WeekStripCard extends StatelessWidget {
   final DateTime today;
   final ValueChanged<DateTime> onSelect;
 
+  static const int dayCount = 21;
+  static const int todayIndex = 10;
+  static const double itemWidth = 54.0;
+  static const double itemSpacing = 9.0;
+  static const double leadingPadding = 0.0;
+
+  static double centeredOffsetForIndex({
+    required int index,
+    required double viewportWidth,
+    int itemCount = dayCount,
+  }) {
+    final totalContentWidth = leadingPadding * 2 +
+        itemCount * itemWidth +
+        (itemCount - 1) * itemSpacing;
+    final maxExtent =
+        (totalContentWidth - viewportWidth).clamp(0.0, double.infinity);
+    final raw = leadingPadding +
+        index * (itemWidth + itemSpacing) -
+        (viewportWidth - itemWidth) / 2;
+    return raw.clamp(0.0, maxExtent);
+  }
+
+  @override
+  State<_WeekStripCard> createState() => _WeekStripCardState();
+}
+
+class _WeekStripCardState extends State<_WeekStripCard> {
+  ScrollController? _scrollCtrl;
+  double? _lastViewportWidth;
+  bool _pendingRecenter = false;
+
+  @override
+  void didUpdateWidget(covariant _WeekStripCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final todayIso = toIsoDate(widget.today);
+    final todayChanged = todayIso != toIsoDate(oldWidget.today);
+    final returnedToToday = toIsoDate(widget.selectedDate) == todayIso &&
+        toIsoDate(oldWidget.selectedDate) != todayIso;
+    if ((todayChanged || returnedToToday) && !_pendingRecenter) {
+      _pendingRecenter = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _pendingRecenter = false;
+        _recenterToToday(animate: true);
+      });
+    }
+  }
+
+  void _recenterToToday({required bool animate, double? viewportWidth}) {
+    final ctrl = _scrollCtrl;
+    if (!mounted || ctrl == null || !ctrl.hasClients) return;
+    final width = viewportWidth ?? _lastViewportWidth;
+    if (width == null || !width.isFinite || width <= 0) return;
+    final rawTarget = _WeekStripCard.centeredOffsetForIndex(
+      index: _WeekStripCard.todayIndex,
+      viewportWidth: width,
+    );
+    final target = rawTarget.clamp(0.0, ctrl.position.maxScrollExtent);
+    final duration = animate ? lunaDuration(context, 280) : Duration.zero;
+    if (duration == Duration.zero) {
+      ctrl.jumpTo(target);
+    } else {
+      ctrl.animateTo(
+        target,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final palette = widget.palette;
     final onPrimary = palette.onPrimary;
-    final days = List<DateTime>.generate(21, (i) => addDays(today, i - 10));
+    final selectedIso = toIsoDate(widget.selectedDate);
+    final todayIso = toIsoDate(widget.today);
+    final days = List<DateTime>.generate(
+      _WeekStripCard.dayCount,
+      (i) => addDays(widget.today, i - _WeekStripCard.todayIndex),
+    );
+
     return SizedBox(
       height: 94,
-      child: ListView.separated(
-        physics: kLunaScrollPhysics,
-        scrollDirection: Axis.horizontal,
-        itemCount: days.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 9),
-        itemBuilder: (ctx, i) {
-          final d = days[i];
-          final iso = toIsoDate(d);
-          final isSelected = iso == toIsoDate(selectedDate);
-          final isToday = iso == toIsoDate(today);
-          final phase = prediction.phaseFor(d);
-          final cd = daysBetween(prediction.currentCycleStart, d) + 1;
-          final dotColor = switch (phase) {
-            CyclePhase.period => LunaChartColors.periodEstrogen,
-            CyclePhase.fertile => LunaChartColors.fertileWindow,
-            CyclePhase.ovulation => LunaChartColors.ovulationLh,
-            CyclePhase.luteal => LunaChartColors.progesterone,
-            CyclePhase.follicular => palette.border,
-          };
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final viewportWidth = constraints.maxWidth;
+          final initialOffset = viewportWidth.isFinite && viewportWidth > 0
+              ? _WeekStripCard.centeredOffsetForIndex(
+                  index: _WeekStripCard.todayIndex,
+                  viewportWidth: viewportWidth,
+                )
+              : 0.0;
+          final ctrl = _scrollCtrl ??= ScrollController(
+            initialScrollOffset: initialOffset,
+          );
+          if (_lastViewportWidth == null) {
+            _lastViewportWidth = viewportWidth;
+          } else if (viewportWidth.isFinite &&
+              viewportWidth > 0 &&
+              (viewportWidth - _lastViewportWidth!).abs() > 0.5 &&
+              !_pendingRecenter) {
+            _lastViewportWidth = viewportWidth;
+            _pendingRecenter = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _pendingRecenter = false;
+              _recenterToToday(animate: false, viewportWidth: viewportWidth);
+            });
+          }
 
-          return SquishTap(
-            pressedScale: 0.90,
-            selectionHaptic: true,
-            selected: isSelected,
-            semanticLabel: '${safeWeekdayShort(d, l10n.localeName)} ${d.day}',
-            onTap: () => onSelect(d),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutBack,
-              width: 54,
-              decoration: BoxDecoration(
-                color: isSelected ? palette.primary : palette.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected
-                      ? palette.primary
-                      : (isToday
-                          ? palette.primary.withValues(alpha: 0.65)
-                          : palette.border.withValues(alpha: 0.6)),
-                  width: isToday && !isSelected ? 1.6 : 1,
-                ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: palette.primary.withValues(alpha: 0.30),
-                          blurRadius: 12,
-                          offset: const Offset(0, 5),
-                        ),
-                      ]
-                    : [
-                        BoxShadow(
-                          color: palette.cardShadow,
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        safeWeekdayShort(d, l10n.localeName),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          height: 1.2,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? onPrimary.withValues(alpha: 0.85)
-                              : palette.textSecondary,
-                        ),
-                      ),
+          return ListView.separated(
+            key: const ValueKey('home-date-strip'),
+            controller: ctrl,
+            physics: kLunaScrollPhysics,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: _WeekStripCard.leadingPadding,
+            ),
+            itemCount: days.length,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: _WeekStripCard.itemSpacing),
+            itemBuilder: (ctx, i) {
+              final d = days[i];
+              final iso = toIsoDate(d);
+              final isSelected = iso == selectedIso;
+              final isToday = iso == todayIso;
+              final phase = widget.prediction.phaseFor(d);
+              final cd =
+                  daysBetween(widget.prediction.currentCycleStart, d) + 1;
+              final dotColor = switch (phase) {
+                CyclePhase.period => LunaChartColors.periodEstrogen,
+                CyclePhase.fertile => LunaChartColors.fertileWindow,
+                CyclePhase.ovulation => LunaChartColors.ovulationLh,
+                CyclePhase.luteal => LunaChartColors.progesterone,
+                CyclePhase.follicular => palette.border,
+              };
+
+              return SquishTap(
+                key: ValueKey('strip-day-$iso'),
+                pressedScale: 0.90,
+                selectionHaptic: true,
+                selected: isSelected,
+                semanticLabel: '${safeWeekdayShort(d, l10n.localeName)} ${d.day}',
+                onTap: () => widget.onSelect(d),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  width: _WeekStripCard.itemWidth,
+                  decoration: BoxDecoration(
+                    color: isSelected ? palette.primary : palette.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? palette.primary
+                          : (isToday
+                              ? palette.primary.withValues(alpha: 0.65)
+                              : palette.border.withValues(alpha: 0.6)),
+                      width: isToday && !isSelected ? 1.6 : 1,
                     ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: palette.primary.withValues(alpha: 0.30),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ]
+                        : [
+                            BoxShadow(
+                              color: palette.cardShadow,
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${d.day}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: isSelected ? onPrimary : palette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: isSelected ? onPrimary : dotColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      if (cd >= 1 && cd <= 60) ...[
-                        const SizedBox(width: 2.5),
-                        Text(
-                          'D$cd',
-                          style: TextStyle(
-                            fontSize: 8.8,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? onPrimary.withValues(alpha: 0.85)
-                                : palette.textSecondary,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            safeWeekdayShort(d, l10n.localeName),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? onPrimary.withValues(alpha: 0.85)
+                                  : palette.textSecondary,
+                            ),
                           ),
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${d.day}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: isSelected ? onPrimary : palette.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: isSelected ? onPrimary : dotColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          if (cd >= 1 && cd <= 60) ...[
+                            const SizedBox(width: 2.5),
+                            Text(
+                              'D$cd',
+                              style: TextStyle(
+                                fontSize: 8.8,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? onPrimary.withValues(alpha: 0.85)
+                                    : palette.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           );
         },
       ),

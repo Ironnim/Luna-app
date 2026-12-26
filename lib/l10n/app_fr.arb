@@ -211,7 +211,7 @@
   "reminderBbtTitle": "Mesure BBT quotidienne",
   "reminderBbtSub": "Chaque matin à {time}",
   "changeTime": "Changer l'heure ({time})",
-  "offlineBadge": "Rosava v2.0.1 · Strictement hors ligne.\nSans permission INTERNET, sans cloud, sans pub ni suivi.",
+  "offlineBadge": "Rosava v2.0.2 · Strictement hors ligne.\nSans permission INTERNET, sans cloud, sans pub ni suivi.",
   "themePinkCoral": "Corail rosé",
   "themePinkCoralSub": "Blush chaleureux et rose corail",
   "themeLavender": "Lavande & Blanc",

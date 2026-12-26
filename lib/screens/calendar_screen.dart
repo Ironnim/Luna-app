@@ -19,8 +19,8 @@ class CalendarScreen extends StatefulWidget {
   /// Optional override for deterministic widget tests. Defaults to [todayDate].
   final DateTime? referenceToday;
 
-  // Fixed, width-independent row metrics so today's week scroll offset is
-  // mathematically exact on frame 0 with zero flash or post-frame jump.
+  // Fixed, width-independent row metrics so the current-month-centered scroll
+  // offset is mathematically exact on frame 0 with zero flash or jump.
   static const double listTopPadding = 4.0;
   static const double listBottomPadding = 118.0;
   static const double monthHeaderHeight = 32.0;
@@ -28,6 +28,9 @@ class CalendarScreen extends StatefulWidget {
   static const double rowGap = 4.0;
   static const double monthBottomGap = 10.0;
   static const double columnGap = 4.0;
+  // Exact distance from the top edge of the previous month's final week row
+  // to the top edge of the current month header (row + month bottom gap).
+  static const double prevWeekRowSpan = rowHeight + monthBottomGap;
 
   static int weekRowCount(DateTime monthStart) {
     final daysInMonth = DateTime.utc(monthStart.year, monthStart.month + 1, 0).day;
@@ -43,13 +46,17 @@ class CalendarScreen extends StatefulWidget {
         monthBottomGap;
   }
 
-  static double offsetForTodayWeek(List<DateTime> months, DateTime today) {
+  /// Scroll offset that positions the previous month's final week row right
+  /// under the weekday header, framing the full current month centered with
+  /// the start of the upcoming month visible below.
+  static double offsetForCurrentMonthCentered(
+    List<DateTime> months,
+    DateTime today,
+  ) {
     var acc = listTopPadding;
     for (final m in months) {
       if (m.year == today.year && m.month == today.month) {
-        final firstOffset = m.weekday % 7; // Sunday = 0
-        final todayRow = (firstOffset + today.day - 1) ~/ 7;
-        return acc + monthHeaderHeight + todayRow * (rowHeight + rowGap);
+        return (acc - prevWeekRowSpan).clamp(0.0, double.infinity);
       }
       acc += monthBlockHeight(m);
     }
@@ -65,7 +72,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   bool _isScrolledAway = false;
   late final DateTime _today;
   late final List<DateTime> _months;
-  late final double _todayOffset;
+  late final double _defaultOffset;
   late final ScrollController _scrollCtrl;
 
   @override
@@ -76,27 +83,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
       13,
       (i) => DateTime.utc(_today.year, _today.month - 6 + i, 1),
     );
-    _todayOffset = CalendarScreen.offsetForTodayWeek(_months, _today);
-    _scrollCtrl = ScrollController(initialScrollOffset: _todayOffset)
+    _defaultOffset = CalendarScreen.offsetForCurrentMonthCentered(_months, _today);
+    _scrollCtrl = ScrollController(initialScrollOffset: _defaultOffset)
       ..addListener(_handleScroll);
   }
 
   void _handleScroll() {
     if (!_scrollCtrl.hasClients) return;
-    final away = (_scrollCtrl.offset - _todayOffset).abs() > 28.0;
+    final away = (_scrollCtrl.offset - _defaultOffset).abs() > 28.0;
     if (away != _isScrolledAway && mounted) {
       setState(() => _isScrolledAway = away);
     }
   }
 
-  void _jumpToTodayWeek() {
+  void _jumpToCurrentMonth() {
     if (!_scrollCtrl.hasClients) return;
     final duration = lunaDuration(context, 280);
     if (duration == Duration.zero) {
-      _scrollCtrl.jumpTo(_todayOffset);
+      _scrollCtrl.jumpTo(_defaultOffset);
     } else {
       _scrollCtrl.animateTo(
-        _todayOffset,
+        _defaultOffset,
         duration: duration,
         curve: Curves.easeOutCubic,
       );
@@ -246,7 +253,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             pressedScale: 0.92,
                             selectionHaptic: true,
                             semanticLabel: l10n.todayLabel,
-                            onTap: _jumpToTodayWeek,
+                            onTap: _jumpToCurrentMonth,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(
                                 minHeight: 48,
