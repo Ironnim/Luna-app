@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineBadge =>
-      'Rosava v2.0.2 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
+      'Rosava v2.0.3 · Strictly offline.\nNo INTERNET permission, no cloud sync, no ads, no telemetry.';
 
   @override
   String get themePinkCoral => 'Pink Coral';
